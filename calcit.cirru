@@ -137,7 +137,8 @@
               :features :io :state
         'comp-frame $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-frame (topic)
-            if (non-nil? topic)
+            if
+              .some? $ nil->option topic
               []
                 effect-load $ .map
                   nil->option $ read-field topic :url
@@ -169,8 +170,9 @@
         'comp-reply $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-reply (reply selected? highlighted-idx idx)
             []
-              effect-height! $ non-nil? reply
-              if (nil? reply)
+              effect-height! $ .some? $ nil->option reply
+              if
+                .none? $ nil->option reply
                 div
                   {} $ :class-name style-reply-empty
                   <> (str "|Data from network")
@@ -262,7 +264,8 @@
           :schema $ quote $ Fn Dynamic Bool (Option Number) Number (-> respo.schema/Component) (:features :io :state)
         'comp-reply-parent $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-reply-parent (reply on-close)
-            if (nil? reply)
+            if
+              .none? $ nil->option reply
               div ({})
                 <> (str "|data required")
                   {}
@@ -320,7 +323,8 @@
           :schema $ quote $ Fn Number (-> respo.schema/Component) (:features :js-ffi)
         'comp-topic $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-topic (topic style on-click)
-            if (nil? topic)
+            if
+              .none? $ nil->option topic
               div ({})
                 <> "|Data from network" $ {}
                   :color $ hsl 0 0 80
@@ -348,7 +352,8 @@
                   let
                       url $ read-field topic :url
                     a $ {}
-                      :inner-text $ if (non-nil? url)
+                      :inner-text $ if
+                        .some? $ nil->option url
                         get-url-host $ decode-map-as url String
                         , |nothing
                       :href url
@@ -439,7 +444,8 @@
           :schema $ quote $ Fn (Map Dynamic Dynamic) app.schema/Resource (Option app.schema/ItemId) (-> respo.schema/Component) (:features :io :state)
         'comp-topic-parent $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-topic-parent (topic)
-            if (nil? topic)
+            if
+              .none? $ nil->option topic
               div ({})
                 <> |loading... $ {}
                   :color $ hsl 0 0 80
@@ -477,7 +483,8 @@
                   let
                       url $ read-field topic :url
                     a $ {}
-                      :inner-text $ if (non-nil? url)
+                      :inner-text $ if
+                        .some? $ nil->option url
                         get-url-host $ decode-map-as url String
                         , |nothing
                       :href url
@@ -728,8 +735,12 @@
                 dead $ read-field reply :dead
                 deleted $ read-field reply :deleted
               or
-                not $ or (nil? dead) (identical? dead false)
-                not $ or (nil? deleted) (identical? deleted false)
+                not $ or
+                  .none? $ nil->option dead
+                  identical? dead false
+                not $ or
+                  .none? $ nil->option deleted
+                  identical? deleted false
                 identical? content |[dead]
                 identical? content |[flagged]
           :examples $ []
@@ -1010,7 +1021,7 @@
               raise |Expected-Enum-operation
             , &unit
           :examples $ []
-          :schema $ quote $ Fn Dynamic (-> Unit) (:features :io :js-ffi :state)
+          :schema $ quote $ Fn Dynamic (-> Unit) (:features :io :js-ffi :state) (:open :decode)
         'dispatch-op! $ %{} 'CodeEntry
           :doc "|Handle a named app operation. Network operations run outside Reel history."
           :code $ quote $ defn dispatch-op! (op)
@@ -1068,7 +1079,7 @@
           :schema $ quote $ Fn Dynamic (-> Unit) (:features :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (nil? build-errors)
+            if (js-nullish? build-errors)
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
                 reset! *reel $ typed/refresh updater
@@ -1153,14 +1164,16 @@
                 .unwrap $ get fields field
                 , nil
           :examples $ []
-          :schema $ quote $ Fn Input Tag (-> Dynamic) (:generics Input) (:features :js-ffi)
+          :schema $ quote $ Fn Input Tag (-> Dynamic) (:generics Input) (:features :js-ffi) (:open :decode)
         'read-kids $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-kids (data)
             let
                 raw $ read-field data :kids
               decode-map-as
                 if
-                  or (nil? raw) (identical? raw false)
+                  or
+                    .none? $ nil->option raw
+                    identical? raw false
                   []
                   , raw
                 List app.schema/ItemId
