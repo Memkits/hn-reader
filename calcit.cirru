@@ -691,7 +691,7 @@
                     (:some address)
                       do
                         element-set-attribute! frame |src $ str |data:, $ js/encodeURIComponent "|setting iframe..."
-                        timeout-call 30 $ fn () $ element-set-attribute! frame |src (decode-map-as address 'String)
+                        calcit.js/timeout-call 30 $ fn () $ element-set-attribute! frame |src (decode-map-as address 'String)
                     (:none)
                       element-set-attribute! frame |src $ str |data:, $ js/encodeURIComponent "|no url to display."
           :examples $ []
@@ -709,7 +709,7 @@
         'get-url-host $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn get-url-host (url)
             let
-                host-url $ js-cast (new js/URL url) js-ffi.shared/UrlHost
+                host-url $ js-cast (calcit.js/new js/URL url) js-ffi.shared/UrlHost
               .-host host-url
           :examples $ []
           :schema $ quote $ Fn String (-> String) (:features :js-ffi)
@@ -1182,7 +1182,7 @@
             -> $ List ItemId
             :generics Input
         'set-js-string! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn set-js-string! (target field value) (aset target field value) &unit
+          :code $ quote $ defn set-js-string! (target field value) (calcit.js/aset target field value) &unit
           :examples $ []
           :schema $ quote $ Fn JsObject String String (-> Unit) (:features :js-ffi)
         'store $ %{} 'CodeEntry (:doc |)
