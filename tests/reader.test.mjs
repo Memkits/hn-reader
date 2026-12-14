@@ -11,7 +11,7 @@ import { load_topic_$x_, load_top10_$x_, _$s_resource } from "../js-out/app.data
 
 const t = c.init_tags(["top10", "topics", "replies", "id", "title", "score", "by", "time", "url", "kids", "text", "router", "data", "states", "editor", "rank", "value"]);
 const map = c._$n__$M_;
-const field = (value, key) => invoke_method("unwrap", c.get(value, key));
+const field = (value, key) => c.option_$o_unwrap(c.get(value, key));
 const op = (name, ...args) => c._PCT__$o__$o_(Op, c.to_tag(name), ...args);
 
 test("reader keeps topic, Markdown reply, route depth and whole-store UI state", () => {
@@ -43,7 +43,7 @@ test("reader keeps topic, Markdown reply, route depth and whole-store UI state",
     assert.ok(html.indexOf("Fixture topic") < html.indexOf("Second fixture"));
     assert.ok(html.includes("https://example.com/fixture"));
     const textRoute = updater(store, op("router", c._$L_("101")), "fixture", 0);
-    assert.equal(field(field(textRoute, t.router), t.data).get(0), "101");
+    assert.equal(field(field(textRoute, t.router), t.data)[0], "101");
     const textRouteHtml = make_string(comp_container(new_reel(textRoute), resource, () => {}));
     assert.ok(textRouteHtml.includes("Fixture paragraph"));
     assert.match(textRouteHtml, /background-color:white/);
@@ -86,7 +86,7 @@ test("numeric and text topic IDs use the same HN endpoint and retain their cache
     assert.equal(field(field(field(resource, t.replies), 102), t.id), 102);
     assert.equal(calls.length, 4);
     await load_topic_$x_(103);
-    assert.equal(field(field(c.deref(_$s_resource), t.topics), 103), null);
+    assert.ok(c.option_$o_none_$q_(field(field(c.deref(_$s_resource), t.topics), 103)));
   } finally {
     globalThis.fetch = originalFetch;
     c.reset_$x_(_$s_resource, before);
@@ -109,12 +109,12 @@ test("concurrent top stories preserve both topic cache entries", async () => {
     for (let attempt = 0; c.count(field(c.deref(_$s_resource), t.top10)) < 1 && attempt < 100; attempt++) await new Promise((resolve) => setImmediate(resolve));
     const partial = field(c.deref(_$s_resource), t.top10);
     assert.equal(c.count(partial), 1);
-    assert.equal(field(field(partial.get(0), t.value), t.id), 102);
+    assert.equal(field(field(partial[0], t.value), t.id), 102);
     pending.get("https://hacker-news.firebaseio.com/v0/item/101.json?print=pretty")(new Response('{"id":101}'));
     await loading;
     const resource = c.deref(_$s_resource);
     assert.equal(c.count(field(resource, t.top10)), 2);
-    assert.deepEqual([field(field(field(resource, t.top10).get(0), t.value), t.id), field(field(field(resource, t.top10).get(1), t.value), t.id)], [101, 102]);
+    assert.deepEqual([field(field(field(resource, t.top10)[0], t.value), t.id), field(field(field(resource, t.top10)[1], t.value), t.id)], [101, 102]);
     assert.equal(field(field(field(resource, t.topics), 101), t.id), 101);
     assert.equal(field(field(field(resource, t.topics), 102), t.id), 102);
   } finally {
@@ -146,8 +146,8 @@ test("a newer refresh ignores late results from an older refresh", async () => {
     const resource = c.deref(_$s_resource);
     const ranked = field(resource, t.top10);
     assert.equal(c.count(ranked), 1);
-    assert.equal(field(field(ranked.get(0), t.value), t.id), 202);
-    assert.equal(c.contains_$q_(field(resource, t.topics), 101), false);
+    assert.equal(field(field(ranked[0], t.value), t.id), 202);
+    assert.equal(c.option_$o_some_$q_(c.get(field(resource, t.topics), 101)), false);
   } finally {
     globalThis.fetch = originalFetch;
     c.reset_$x_(_$s_resource, before);
@@ -173,7 +173,7 @@ test("a late top-stories list does not start an obsolete refresh", async () => {
     lists[0](new Response("[101]"));
     await oldRefresh;
     assert.deepEqual(items, ["https://hacker-news.firebaseio.com/v0/item/202.json?print=pretty"]);
-    assert.equal(field(field(field(c.deref(_$s_resource), t.top10).get(0), t.value), t.id), 202);
+    assert.equal(field(field(field(c.deref(_$s_resource), t.top10)[0], t.value), t.id), 202);
   } finally {
     globalThis.fetch = originalFetch;
     c.reset_$x_(_$s_resource, before);
