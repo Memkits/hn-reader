@@ -25,33 +25,30 @@
                   keyed-element parent-id $ let
                       item $ if (= 0 idx)
                         .unwrap-or
-                          get-in (:topics resource) ([] parent-id)
-                          , nil
+                          get (:topics resource) parent-id
+                          , None
                         .unwrap-or
-                          get-in (:replies resource) ([] parent-id)
-                          , nil
+                          get (:replies resource) parent-id
+                          , None
                       parent-label $ match parent-id
                         (Number id) (str id)
                         (String id) id
-                      kids $ decode-map-as
-                        .unwrap-or
-                          nil->option $ read-field item :kids
-                          []
-                        List app.schema/ItemId
+                      kids $ app.schema/read-kids item
                     div
                       {} $ :class-name $ str-spaced css/column css-comment-list
                       if (= 0 idx)
                         comp-topic-parent $ .unwrap-or
-                          get-in (:topics resource) ([] parent-id)
-                          , nil
+                          get (:topics resource) parent-id
+                          , None
                         comp-reply-parent
                           .unwrap-or
-                            get-in (:replies resource) ([] parent-id)
-                            , nil
+                            get (:replies resource) parent-id
+                            , None
                           fn (d!)
                             hint-fn $ Fn
-                              Fn app.schema/Op $ -> Unit
+                              Fn app.schema/Op (-> Unit) (:features :io :state)
                               -> Unit
+                              :features :io :state
                             d! $ app.schema/Op :router $ slice coord 0 (Some idx)
                       keyed->
                         {} (:class-name css/expand)
@@ -60,14 +57,14 @@
                           filter $ fn (reply-id)
                             let
                                 reply $ .unwrap-or
-                                  get-in (:replies resource) ([] reply-id)
-                                  , nil
+                                  get (:replies resource) reply-id
+                                  , None
                               not $ reply-hidden? reply
                           map $ fn (reply-id)
                             keyed-component reply-id $ let
                                 reply $ .unwrap-or
-                                  get-in (:replies resource) ([] reply-id)
-                                  , nil
+                                  get (:replies resource) reply-id
+                                  , None
                                 reply-label $ id->string reply-id
                                 k $ str parent-label |+ reply-label
                               respo.core/memo-comp-by k comp-reply reply (includes? coord reply-id)
@@ -79,25 +76,34 @@
                                   (:none) None
                                 , idx
           :examples $ []
-          :schema $ quote $ Fn (List app.schema/ItemId) app.schema/Resource (List app.schema/ItemId) (-> respo.schema/Component) (:features :io :state)
+          :schema $ quote $ Fn (List app.schema/ItemId) app.schema/Resource (List app.schema/ItemId) (-> respo.schema/Component) (:features :io :state) (:open :decode)
         'comp-container $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-container (reel resource on-control!)
             let
                 store $ :store reel
-                states $ decode-map-as
-                  .unwrap-or (get store :states) ({})
-                  Map Dynamic Dynamic
-                router $ decode-map-as
-                  .unwrap-or (get store :router) ({})
-                  Map Tag Dynamic
-                router-data $ decode-map-as
-                  .unwrap-or (get router :data) ([])
-                  List app.schema/ItemId
-                highlighted $ decode-map-as
-                  .unwrap-or
-                    nil->option $ .unwrap-or (get store :highlighted) ([])
-                    []
-                  List app.schema/ItemId
+                states $ match (get store :states)
+                  (:some v)
+                    match v
+                      (Map m) m
+                      _ $ {}
+                  (:none) ({})
+                router $ match (get store :router)
+                  (:some v)
+                    match v
+                      (Map m)
+                        decode-map-as m $ Map Tag Dynamic
+                      _ $ {}
+                  (:none) ({})
+                router-data $ match (get router :data)
+                  (:some v)
+                    decode-map-as v $ List app.schema/ItemId
+                  (:none) ([])
+                highlighted $ match (get store :highlighted)
+                  (:some v)
+                    match v
+                      (Option _) ([])
+                      _ $ decode-map-as v $ List app.schema/ItemId
+                  (:none) ([])
                 focus-id $ first router-data
               div
                 {}
@@ -107,9 +113,9 @@
                 match focus-id
                   (:some id)
                     comp-frame $ .unwrap-or
-                      get-in (:topics resource) ([] id)
-                      , nil
-                  (:none) (comp-frame nil)
+                      get (:topics resource) id
+                      , None
+                  (:none) (comp-frame None)
                 comp-comment-list router-data resource highlighted
                 div $ {} $ :style
                   {} $ :width |80vw
@@ -130,19 +136,25 @@
                   , None
           :examples $ []
           :schema $ quote $ Fn
-            reel.typed/State app.schema/Op $ Map Tag Dynamic
+            reel.typed/State app.schema/Op $ Map Tag respo.schema/StateValue
             , app.schema/Resource
               Fn reel.typed/Control (-> Unit) (:features :io :state)
               -> respo.schema/Component
               :features :io :state
+              :open :decode
         'comp-frame $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-frame (topic)
             if
-              .some? $ nil->option topic
+              match topic
+                (Map _) true
+                _ false
               []
-                effect-load $ .map
-                  nil->option $ read-field topic :url
-                  fn (url) (decode-map-as url 'String)
+                effect-load $ match (app.schema/read-field-opt topic :url)
+                  (:some v)
+                    match v
+                      (String s) (Some s)
+                      _ None
+                  (:none) None
                 div
                   {} $ :class-name $ str-spaced css/column style-iframe-container
                   div
@@ -164,15 +176,19 @@
                     :style $ {} $ :border :none
                     :id |frame
                     :innerHTML "|Not loaded."
-              span $ {}
+              [] $ span $ {}
           :examples $ []
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Component) (:features :js-ffi)
+          :schema $ quote $ Fn respo.schema/StateValue (-> respo.schema/Component) (:features :io :state) (:open :decode)
         'comp-reply $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-reply (reply selected? highlighted-idx idx)
             []
-              effect-height! $ .some? $ nil->option reply
+              effect-height! $ match reply
+                (Map _) true
+                _ false
               if
-                .none? $ nil->option reply
+                match reply
+                  (Map _) false
+                  _ true
                 div
                   {} $ :class-name style-reply-empty
                   <> (str "|Data from network")
@@ -186,9 +202,9 @@
                     let
                         content $ read-field reply :text
                         paragraphs $ split
-                          decode-map-as
-                            .unwrap-or (nil->option content) |
-                            , 'String
+                          match content
+                            (String s) s
+                            _ |
                           , |<p>
                         audio-target $ config/get-audio-target
                       list-> ({})
@@ -205,8 +221,9 @@
                                     :color $ hsl 200 80 70
                                   fn (e d!)
                                     hint-fn $ Fn respo.schema/RespoEvent
-                                      Fn app.schema/Op $ -> Unit
+                                      Fn app.schema/Op (-> Unit) (:features :io :state)
                                       -> Unit
+                                      :features :io :state
                                     match (.unwrap audio-target)
                                       |azure $ speech-via-api! (html->readable block)
                                         fn () $ d! $ app.schema/Op :highlight
@@ -237,13 +254,13 @@
                       div
                         {} $ :class-name $ str-spaced css/row-middle css-reply-footer-meta
                         <>
-                          str |@ $ read-field reply :by
+                          str |@ $ app.schema/read-string reply :by
                           , css-replay-content
                         space-x 8
                         comp-time $ decode-map-as (read-field reply :time) 'Number
                         space-x 8
                         a $ {} (:inner-text |#) (:target |_blank)
-                          :href $ str |https://news.ycombinator.com/item?id= (read-field reply :id) |&noRedirect=true
+                          :href $ str |https://news.ycombinator.com/item?id= (app.schema/read-string reply :id) |&noRedirect=true
                           :class-name css-external-link
                       let
                           size $ .len $ app.schema/read-kids reply
@@ -261,11 +278,13 @@
                             <> (str size "| replies") css-has-comment
                           <> "|No replies" css-no-comment
           :examples $ []
-          :schema $ quote $ Fn Dynamic Bool (Option Number) Number (-> respo.schema/Component) (:features :io :state)
+          :schema $ quote $ Fn respo.schema/StateValue Bool (Option Number) Number (-> respo.schema/Component) (:features :io :state) (:open :decode)
         'comp-reply-parent $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-reply-parent (reply on-close)
             if
-              .none? $ nil->option reply
+              match reply
+                (Map _) false
+                _ true
               div ({})
                 <> (str "|data required")
                   {}
@@ -285,8 +304,9 @@
                         :line-height 1
                       fn (e d!)
                         hint-fn $ Fn respo.schema/RespoEvent
-                          Fn app.schema/Op $ -> Unit
+                          Fn app.schema/Op (-> Unit) (:features :io :state)
                           -> Unit
+                          :features :io :state
                         on-close d!
                     space-x 6
                     div $ {}
@@ -298,17 +318,20 @@
                     div
                       {} $ :style $ {}
                         :color $ hsl 0 0 60
-                      <> $ str |@ $ read-field reply :by
+                      <> $ str |@ $ app.schema/read-string reply :by
                       space-x 8
                       comp-time $ decode-map-as (read-field reply :time) 'Number
                       space-x 8
                       <> $ str "|Comments: " $ .len (app.schema/read-kids reply)
           :examples $ []
-          :schema $ quote $ Fn Dynamic
+          :schema $ quote $ Fn respo.schema/StateValue
             Fn
-              Fn app.schema/Op $ -> Unit
+              Fn app.schema/Op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             -> respo.schema/Component
+            :features :io :state
+            :open :decode
         'comp-time $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-time (time)
             let
@@ -324,7 +347,9 @@
         'comp-topic $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-topic (topic style on-click)
             if
-              .none? $ nil->option topic
+              match topic
+                (Map _) false
+                _ true
               div ({})
                 <> "|Data from network" $ {}
                   :color $ hsl 0 0 80
@@ -345,27 +370,35 @@
                 div
                   {} $ :class-name css-topic-desc
                   a $ {} $ :inner-text
-                    str |@ $ read-field topic :by
+                    str |@ $ app.schema/read-string topic :by
                   space-x 12
                   <> $ str "|Comments: " $ .len (app.schema/read-kids topic)
                   space-x 12
                   let
-                      url $ read-field topic :url
+                      url-opt $ match (app.schema/read-field-opt topic :url)
+                        (:some v)
+                          match v
+                            (String s) (Some s)
+                            _ None
+                        (:none) None
                     a $ {}
-                      :inner-text $ if
-                        .some? $ nil->option url
-                        get-url-host $ decode-map-as url String
-                        , |nothing
-                      :href url
+                      :inner-text $ match url-opt
+                        (:some s) (get-url-host s)
+                        (:none) |nothing
+                      :href $ match url-opt
+                        (:some s) s
+                        (:none) |
                       :target |_blank
                       :style $ {} (:text-overflow :ellipsis) (:overflow :hidden)
           :examples $ []
-          :schema $ quote $ Fn Dynamic (Map Tag Dynamic)
+          :schema $ quote $ Fn respo.schema/StateValue (Map Tag respo.schema/CssValue)
             Fn respo.schema/RespoEvent
-              Fn app.schema/Op $ -> Unit
+              Fn app.schema/Op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             -> respo.schema/Component
             :features :js-ffi
+            :open :decode
         'comp-topic-list $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-topic-list (states resource focus-id)
             let
@@ -419,8 +452,9 @@
                             {}
                           fn (e d!)
                             hint-fn $ Fn respo.schema/RespoEvent
-                              Fn app.schema/Op $ -> Unit
+                              Fn app.schema/Op (-> Unit) (:features :io :state)
                               -> Unit
+                              :features :io :state
                             let
                                 id $ decode-map-as (read-field topic :id) app.schema/ItemId
                               d! $ app.schema/Op :load-topic id
@@ -441,11 +475,13 @@
                       , &unit
                 .render load-plugin
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic Dynamic) app.schema/Resource (Option app.schema/ItemId) (-> respo.schema/Component) (:features :io :state)
+          :schema $ quote $ Fn respo.schema/States app.schema/Resource (Option app.schema/ItemId) (-> respo.schema/Component) (:features :io :state) (:open :decode)
         'comp-topic-parent $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-topic-parent (topic)
             if
-              .none? $ nil->option topic
+              match topic
+                (Map _) false
+                _ true
               div ({})
                 <> |loading... $ {}
                   :color $ hsl 0 0 80
@@ -467,7 +503,7 @@
                         , 'respo.schema/TextStyle
                   space-x 8
                   a $ {}
-                    :href $ str |https://news.ycombinator.com/item?id= (read-field topic :id) |&noRedirect=true
+                    :href $ str |https://news.ycombinator.com/item?id= (app.schema/read-string topic :id) |&noRedirect=true
                     :inner-text |#
                     :target |_blank
                 div
@@ -476,22 +512,28 @@
                     :font-family ui/font-fancy
                     :line-height |20px
                   a $ {} $ :inner-text
-                    str |@ $ read-field topic :by
+                    str |@ $ app.schema/read-string topic :by
                   space-x 12
                   <> $ str "|Comments: " $ .len (app.schema/read-kids topic)
                   space-x 12
                   let
-                      url $ read-field topic :url
+                      url-opt $ match (app.schema/read-field-opt topic :url)
+                        (:some v)
+                          match v
+                            (String s) (Some s)
+                            _ None
+                        (:none) None
                     a $ {}
-                      :inner-text $ if
-                        .some? $ nil->option url
-                        get-url-host $ decode-map-as url String
-                        , |nothing
-                      :href url
+                      :inner-text $ match url-opt
+                        (:some s) (get-url-host s)
+                        (:none) |nothing
+                      :href $ match url-opt
+                        (:some s) s
+                        (:none) |
                       :target |_blank
                       :style $ {} (:text-overflow :ellipsis) (:overflow :hidden)
           :examples $ []
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Component) (:features :js-ffi)
+          :schema $ quote $ Fn respo.schema/StateValue (-> respo.schema/Component) (:features :js-ffi) (:open :decode)
         'css-comment-list $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle css-comment-list
             {}
@@ -563,7 +605,13 @@
         'css-reply $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle css-reply
             {}
-              |$0 $ .merge style-reply-box $ {} (:padding "|10px 18px") (:border-style :solid) (:border-width |1px) (:margin-bottom 14) (:border-radius |6px)
+              |$0 $ {} (:padding "|10px 18px") (:border-style :solid) (:border-width |1px) (:transition-duration |120ms)
+                :transition-property |max-height,height,background-color,margin-bottom,opacity
+                :transition-timing-function :linear
+                :overflow :auto
+                :max-height 40
+                :margin-bottom 14
+                :border-radius |6px
                 :border-color $ hsl 0 0 88
                 :background-color $ hsl 0 0 98
                 :opacity 1
@@ -729,25 +777,41 @@
         'reply-hidden? $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reply-hidden? (reply)
             let
-                content $ .unwrap-or
-                  nil->option $ read-field reply :text
-                  , |
-                dead $ read-field reply :dead
-                deleted $ read-field reply :deleted
-              or
-                not $ or
-                  .none? $ nil->option dead
-                  identical? dead false
-                not $ or
-                  .none? $ nil->option deleted
-                  identical? deleted false
-                identical? content |[dead]
-                identical? content |[flagged]
+                content $ match (app.schema/read-field-opt reply :text)
+                  (:some v)
+                    match v
+                      (String s) s
+                      _ |
+                  (:none) |
+                dead? $ match (app.schema/read-field-opt reply :dead)
+                  (:some v)
+                    match v
+                      (Bool b) b
+                      (Number _) true
+                      (String _) true
+                      (Tag _) true
+                      (List _) true
+                      (Map _) true
+                      _ false
+                  (:none) false
+                deleted? $ match (app.schema/read-field-opt reply :deleted)
+                  (:some v)
+                    match v
+                      (Bool b) b
+                      (Number _) true
+                      (String _) true
+                      (Tag _) true
+                      (List _) true
+                      (Map _) true
+                      _ false
+                  (:none) false
+              or dead? deleted? (= content |[dead]) (= content |[flagged])
           :examples $ []
-          :schema $ quote $ Fn Input (-> Bool) (:generics Input)
+          :schema $ quote $ Fn respo.schema/StateValue (-> Bool)
         'speech-via-api! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn speech-via-api! (text on-play on-next)
-            synthesizeAzureSpeech text (get-azure-key) on-play on-next
+            (js-cast synthesizeAzureSpeech (Fn String String (Fn (-> Unit)) (Fn (-> Unit)) (-> Unit) (:features :io :js-ffi)))
+              , text (get-azure-key) on-play on-next
             , &unit
           :examples $ []
           :schema $ quote $ Fn String
@@ -789,7 +853,11 @@
         'style-reply-empty $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle style-reply-empty
             {}
-              |& $ .merge style-reply-box $ {} (:padding "|8px 16px") (:border-width "|1px 1px 2px 1px")
+              |& $ {} (:padding "|8px 16px") (:border-width "|1px 1px 2px 1px") (:transition-duration |120ms)
+                :transition-property |max-height,height,background-color,margin-bottom,opacity
+                :transition-timing-function :linear
+                :overflow :auto
+                :max-height 40
                 :background-color $ hsl 0 0 99 $ Some 0
                 :margin-bottom 0
                 :opacity 0.2
@@ -870,6 +938,12 @@
           :code $ quote $ defref *top-generation 0
           :examples $ []
           :schema $ quote $ Ref Number
+        'PromiseStaticHost $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ deftrait PromiseStaticHost
+            :all $ Fn JsObject $ -> JsObject
+          :examples $ []
+          :ffi $ {} (:backend :js) (:kind :external-object)
+          :schema $ quote Trait
         'append-topic $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn append-topic (resource topic)
             struct-with resource $ :top10 $ sort
@@ -887,26 +961,26 @@
               (:replies)
                 struct-with resource $ :replies $ assoc (:replies resource) id value
           :examples $ []
-          :schema $ quote $ Fn app.schema/Resource app.schema/ResourceBucket app.schema/ItemId Value (-> app.schema/Resource) (:generics Value)
+          :schema $ quote $ Fn app.schema/Resource app.schema/ResourceBucket app.schema/ItemId respo.schema/StateValue (-> app.schema/Resource)
         'data-get! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn data-get! (url)
-            hint-fn $ Fn String (-> Dynamic) (:async)
+            hint-fn $ Fn String (-> respo.schema/StateValue) (:async)
             match
-              js-await $ fetch-response url
+              calcit.js/js-await $ fetch-response url
               (:ok response)
                 if (response :ok?)
                   match
-                    js-await $ response-text response
+                    calcit.js/js-await $ response-text response
                     (:ok text)
-                      match (try-parse-json text)
-                        (:ok data) data
+                      match (json:parse text)
+                        (:ok jv) (app.schema/json->state-value jv)
                         (:err message)
                           raise $ str "|Invalid JSON: " message
                     (:err error) (raise "|Unable to read response body")
                   raise $ str "|HTTP status " $ response :status
               (:err error) (raise "|Network request failed")
           :examples $ []
-          :schema $ quote $ Fn String (-> Dynamic) (:features :js-ffi)
+          :schema $ quote $ Fn String (-> respo.schema/StateValue) (:features :js-ffi)
         'item-url $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn item-url (id)
             str |https://hacker-news.firebaseio.com/v0/item/
@@ -919,21 +993,37 @@
         'load-reply! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn load-reply! (reply-id) (hint-fn Async)
             let
-                reply $ js-await $ data-get! (item-url reply-id)
-                reply-ids $ decode-map-as
-                  .unwrap-or
-                    nil->option $ read-field reply :kids
-                    []
-                  List app.schema/ItemId
-              js-await $ promise-all reply-ids $ fn (reply-id)
-                hint-fn $ Fn app.schema/ItemId (-> Unit) (:features :js-ffi :state) (:async)
-                let
-                    reply $ js-await $ data-get! (item-url reply-id)
-                  swap! *resource assoc-resource-in (app.schema/ResourceBucket :replies) reply-id reply
-                  , &unit
+                reply $ calcit.js/js-await $ data-get! (item-url reply-id)
+                reply-ids $ app.schema/read-kids reply
+                tasks $ map reply-ids $ fn (child-id) (load-reply-item! child-id)
+              calcit.js/js-await $ .!all
+                js-cast (js-ffi.contract/expect-function |Promise js/Promise) (quote PromiseStaticHost)
+                calcit.js/to-js-data tasks
             , &unit
           :examples $ []
-          :schema $ quote $ Fn app.schema/ItemId (-> Unit) (:features :js-ffi :state) (:async)
+          :schema $ quote $ Fn app.schema/ItemId (-> Unit) (:features :io :js-ffi :state) (:async)
+        'load-reply-item! $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn load-reply-item! (child-id)
+            start-fetch-item! (item-url child-id)
+              fn (child-reply)
+                hint-fn $ Fn respo.schema/StateValue (-> Unit) (:features :io :state)
+                swap! *resource assoc-resource-in (app.schema/ResourceBucket :replies) child-id child-reply
+                , &unit
+          :examples $ []
+          :schema $ quote $ Fn app.schema/ItemId (-> js-ffi.shared/PromiseHost) (:features :io :js-ffi :state)
+        'load-top-item! $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn load-top-item! (generation top-ids rank)
+            let
+                topic-id $ .unwrap $ nth top-ids rank
+              start-fetch-item! (item-url topic-id)
+                fn (topic)
+                  hint-fn $ Fn respo.schema/StateValue (-> Unit) (:features :io :state)
+                  when (= generation @*top-generation)
+                    swap! *resource append-topic $ app.schema/RankedTopic :rank rank :value topic
+                    swap! *resource assoc-resource-in (app.schema/ResourceBucket :topics) topic-id topic
+                  , &unit
+          :examples $ []
+          :schema $ quote $ Fn Number (List app.schema/ItemId) Number (-> js-ffi.shared/PromiseHost) (:features :io :js-ffi :state)
         'load-top10! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn load-top10! () (hint-fn Async) (swap! *top-generation inc)
             let
@@ -941,44 +1031,33 @@
               swap! *resource $ fn (resource)
                 struct-with resource $ :top10 $ []
               let
-                  raw $ js-await $ data-get! |https://hacker-news.firebaseio.com/v0/topstories.json?print=pretty
+                  raw $ calcit.js/js-await $ data-get! |https://hacker-news.firebaseio.com/v0/topstories.json?print=pretty
                 when (= generation @*top-generation)
                   let
                       data $ decode-map-as raw $ List app.schema/ItemId
                       top-ids $ take data 30
-                    js-await $ promise-all
-                      range $ .len top-ids
-                      fn (rank)
-                        hint-fn $ Fn Number (-> Unit) (:features :js-ffi :state) (:async)
-                        let
-                            topic-id $ .unwrap $ nth top-ids rank
-                            topic $ js-await $ data-get! (item-url topic-id)
-                          when (= generation @*top-generation)
-                            swap! *resource append-topic $ app.schema/RankedTopic :rank rank :value topic
-                            swap! *resource assoc-resource-in (app.schema/ResourceBucket :topics) topic-id topic
-                          , &unit
+                      tasks $ map
+                        range $ .len top-ids
+                        fn (rank) (load-top-item! generation top-ids rank)
+                    calcit.js/js-await $ .!all
+                      js-cast (js-ffi.contract/expect-function |Promise js/Promise) (quote PromiseStaticHost)
+                      calcit.js/to-js-data tasks
               , &unit
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state) (:async)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state) (:async)
         'load-topic! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn load-topic! (topic-id) (hint-fn Async)
             let
-                topic $ js-await $ data-get! (item-url topic-id)
-                reply-ids $ decode-map-as
-                  .unwrap-or
-                    nil->option $ read-field topic :kids
-                    []
-                  List app.schema/ItemId
+                topic $ calcit.js/js-await $ data-get! (item-url topic-id)
+                reply-ids $ app.schema/read-kids topic
+                tasks $ map reply-ids $ fn (child-id) (load-reply-item! child-id)
               swap! *resource assoc-resource-in (app.schema/ResourceBucket :topics) topic-id topic
-              js-await $ promise-all reply-ids $ fn (reply-id)
-                hint-fn $ Fn app.schema/ItemId (-> Unit) (:features :js-ffi :state) (:async)
-                let
-                    reply $ js-await $ data-get! (item-url reply-id)
-                  swap! *resource assoc-resource-in (app.schema/ResourceBucket :replies) reply-id reply
-                  , &unit
+              calcit.js/js-await $ .!all
+                js-cast (js-ffi.contract/expect-function |Promise js/Promise) (quote PromiseStaticHost)
+                calcit.js/to-js-data tasks
             , &unit
           :examples $ []
-          :schema $ quote $ Fn app.schema/ItemId (-> Unit) (:features :js-ffi :state) (:async)
+          :schema $ quote $ Fn app.schema/ItemId (-> Unit) (:features :io :js-ffi :state) (:async)
         'on-operation $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-operation (op)
             match op
@@ -989,6 +1068,59 @@
             , &unit
           :examples $ []
           :schema $ quote $ Fn app.schema/Op (-> Unit) (:features :io :state)
+        'start-fetch-item! $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn start-fetch-item! (url on-data!)
+            js-cast
+              calcit.js/new js/Promise $ fn (resolve! reject!)
+                hint-fn $ Fn
+                  Fn Unit $ -> Unit
+                  Fn String $ -> Unit
+                  -> Unit
+                  :features :io :js-ffi :state
+                let
+                    fetch-fn $ js-cast (js-ffi.contract/expect-function |fetch js/fetch)
+                      Fn String (-> JsObject) (:features :js-ffi)
+                    p $ js-cast
+                      js-ffi.contract/expect-object |fetch.promise $ fetch-fn url
+                      quote js-ffi.shared/PromiseHost
+                    p2 $ p .then! $ fn (raw-resp)
+                      hint-fn $ Fn (JsNullish JsObject) (-> Unit) (:features :io :state)
+                      let
+                          resp $ js-ffi.shared/response-host raw-resp
+                        if (resp :ok?)
+                          let
+                              tp $ js-cast
+                                js-ffi.contract/expect-object |response.text $ resp .text
+                                quote js-ffi.shared/PromiseHost
+                              tp2 $ tp .then! $ fn (raw-text)
+                                hint-fn $ Fn (JsNullish JsObject) (-> Unit) (:features :io :state)
+                                let
+                                    text $ js-ffi.contract/expect-string |fetch.text raw-text
+                                  match (json:parse text)
+                                    (:ok jv)
+                                      do
+                                        on-data! $ app.schema/json->state-value jv
+                                        resolve! &unit
+                                    (:err msg) (reject! msg)
+                                , &unit
+                            tp2 .catch! $ fn (err)
+                              hint-fn $ Fn (JsNullish JsObject) (-> Unit) (:features :io :state)
+                              reject! "|Unable to read response body"
+                              , &unit
+                            , &unit
+                          reject! $ str "|HTTP status " $ resp :status
+                      , &unit
+                  p2 .catch! $ fn (err)
+                    hint-fn $ Fn (JsNullish JsObject) (-> Unit) (:features :io :state)
+                    reject! "|Network request failed"
+                    , &unit
+                  , &unit
+              quote js-ffi.shared/PromiseHost
+          :examples $ []
+          :schema $ quote $ Fn String
+            Fn respo.schema/StateValue (-> Unit) (:features :io :state)
+            -> js-ffi.shared/PromiseHost
+            :features :io :js-ffi :state
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.data-gather
           :require
@@ -1001,7 +1133,7 @@
           :code $ quote $ defref *reel (typed/new-reel schema/store)
           :examples $ []
           :schema $ quote $ Ref
-            typed/State schema/Op $ Map Tag Dynamic
+            typed/State schema/Op $ Map Tag respo.schema/StateValue
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
             if (enum? op)
@@ -1009,15 +1141,35 @@
                 (:some control)
                   reset! *reel $ typed/apply-control updater @*reel control
                 (:none)
-                  if
-                    = (enum-definition op) (Some schema/Op)
-                    dispatch-op! $ decode-map-as op 'app.schema/Op
-                    match op
-                      (:states cursor data)
-                        dispatch-op! $ schema/Op :states
-                          decode-map-as cursor $ List respo.schema/CoordKey
-                          , data
-                      _ $ eprintln "|Unknown op" op
+                  match op
+                    (:states cursor data)
+                      dispatch-op! $ schema/Op :states
+                        decode-map-as cursor $ List respo.schema/CoordKey
+                        respo.schema/state-value data
+                    (:content c)
+                      dispatch-op! $ schema/Op :content $ respo.schema/state-value c
+                    (:router coord)
+                      dispatch-op! $ schema/Op :router $ decode-map-as coord (List app.schema/ItemId)
+                    (:router-after idx reply-id)
+                      dispatch-op! $ schema/Op :router-after (decode-map-as idx Number) (decode-map-as reply-id app.schema/ItemId)
+                    (:hydrate-storage d)
+                      let
+                          raw-map $ decode-map-as d $ Map Tag Dynamic
+                          typed-map $ foldl
+                            .to-list $ keys raw-map
+                            assert-type ({}) (Map Tag respo.schema/StateValue)
+                            fn (acc k)
+                              assoc acc k $ respo.schema/state-value $ .unwrap (&map:get raw-map k)
+                        dispatch-op! $ schema/Op :hydrate-storage typed-map
+                    (:highlight pair)
+                      dispatch-op! $ schema/Op :highlight $ decode-map-as pair (Tuple app.schema/ItemId Number)
+                    (:top10)
+                      dispatch-op! $ schema/Op :top10
+                    (:load-topic id)
+                      dispatch-op! $ schema/Op :load-topic $ decode-map-as id app.schema/ItemId
+                    (:load-reply id)
+                      dispatch-op! $ schema/Op :load-reply $ decode-map-as id app.schema/ItemId
+                    _ $ eprintln "|Unknown op" op
               raise |Expected-Enum-operation
             , &unit
           :examples $ []
@@ -1041,7 +1193,7 @@
           :schema $ quote $ Fn (-> respo.dom/DomElement) (:features :js-ffi)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
-            if config/dev? $ load-console-formatter!
+            if config/dev? $ calcit.js/load-console-formatter!
             println "|Running mode:" $ if config/dev? |dev |release
             render-app!
             add-watch! *reel :changes $ fn (r p) (render-app!)
@@ -1082,11 +1234,11 @@
             if (js-nullish? build-errors)
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
-                reset! *reel $ typed/refresh updater
-                  assert-type @*reel $ typed/State schema/Op $ Map Tag Dynamic
-                  assert-type schema/store $ Map Tag Dynamic
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                reset! *reel $ typed/refresh updater @*reel schema/store
+                (js-cast hud! (Fn String String (-> Unit) (:features :io :js-ffi)))
+                  , |ok~ |Ok
+              (js-cast hud! (Fn String JsObject (-> Unit) (:features :io :js-ffi)))
+                , |error build-errors
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -1125,11 +1277,11 @@
         'Op $ %{} 'CodeEntry
           :doc "|Dispatch operations of the reader, bound to the :dispatch-op type slot. HN payloads stay open data."
           :code $ quote $ defenum Op
-            :states (List respo.schema/CoordKey) Dynamic
-            :content Dynamic
+            :states (List respo.schema/CoordKey) respo.schema/StateValue
+            :content respo.schema/StateValue
             :router $ List app.schema/ItemId
             :router-after Number app.schema/ItemId
-            :hydrate-storage $ Map Tag Dynamic
+            :hydrate-storage $ Map Tag respo.schema/StateValue
             :highlight $ Tuple app.schema/ItemId Number
             :top10
             :load-topic app.schema/ItemId
@@ -1137,14 +1289,14 @@
           :examples $ []
           :schema $ quote EnumDef
         'RankedTopic $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defstruct RankedTopic (:rank Number) (:value Dynamic)
+          :code $ quote $ defstruct RankedTopic (:rank Number) (:value respo.schema/StateValue)
           :examples $ []
           :schema $ quote StructDef
         'Resource $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct Resource
             :top10 $ List app.schema/RankedTopic
-            :topics $ Map app.schema/ItemId Dynamic
-            :replies $ Map app.schema/ItemId Dynamic
+            :topics $ Map app.schema/ItemId respo.schema/StateValue
+            :replies $ Map app.schema/ItemId respo.schema/StateValue
           :examples $ []
           :schema $ quote StructDef
         'ResourceBucket $ %{} 'CodeEntry (:doc |)
@@ -1156,31 +1308,67 @@
             js-ffi.contract/expect-string |id->string $ js/String data
           :examples $ []
           :schema $ quote $ Fn ItemId (-> String) (:features :js-ffi)
+        'json->state-value $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn json->state-value (v)
+            match v
+              (:null) None
+              (:bool b) b
+              (:number n) n
+              (:string s) s
+              (:array xs) (map xs json->state-value)
+              (:object m)
+                foldl
+                  .to-list $ keys m
+                  assert-type ({}) (Map Tag respo.schema/StateValue)
+                  fn (acc k)
+                    assoc acc (to-tag k)
+                      json->state-value $ .unwrap $ &map:get m k
+          :examples $ []
+          :schema $ quote $ Fn JsonValue (-> respo.schema/StateValue)
         'read-field $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-field (data field)
-            if (nil? data) nil $ let
-                fields $ decode-map-as data $ Map Tag Dynamic
-              if (contains? fields field)
-                .unwrap $ get fields field
-                , nil
+            match data
+              (Map m)
+                match (get m field)
+                  (:some v) v
+                  (:none) None
+              _ None
           :examples $ []
-          :schema $ quote $ Fn Input Tag (-> Dynamic) (:generics Input) (:features :js-ffi) (:open :decode)
+          :schema $ quote $ Fn respo.schema/StateValue Tag (-> respo.schema/StateValue)
+        'read-field-opt $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn read-field-opt (data field)
+            match data
+              (Map m) (get m field)
+              _ None
+          :examples $ []
+          :schema $ quote $ Fn respo.schema/StateValue Tag
+            -> $ Option respo.schema/StateValue
         'read-kids $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-kids (data)
-            let
-                raw $ read-field data :kids
-              decode-map-as
-                if
-                  or
-                    .none? $ nil->option raw
-                    identical? raw false
-                  []
-                  , raw
-                List app.schema/ItemId
+            match (read-field-opt data :kids)
+              (:some v)
+                match v
+                  (List xs)
+                    decode-map-as xs $ List app.schema/ItemId
+                  _ $ []
+              (:none) ([])
           :examples $ []
-          :schema $ quote $ Fn Input
+          :schema $ quote $ Fn respo.schema/StateValue
             -> $ List ItemId
-            :generics Input
+            :open :decode
+        'read-string $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn read-string (data field)
+            match (read-field-opt data field)
+              (:some v)
+                match v
+                  (String s) s
+                  (Number n) (str n)
+                  (Tag t) (str t)
+                  (Bool b) (str b)
+                  _ |
+              (:none) |
+          :examples $ []
+          :schema $ quote $ Fn respo.schema/StateValue Tag (-> String)
         'set-js-string! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn set-js-string! (target field value) (calcit.js/aset target field value) &unit
           :examples $ []
@@ -1191,9 +1379,9 @@
               :states $ {}
               :router $ {} (:name :home)
                 :data $ []
-              :highlighted nil
+              :highlighted None
           :examples $ []
-          :schema $ quote $ Map Tag Dynamic
+          :schema $ quote $ Map Tag respo.schema/StateValue
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.schema
           :require $ js-ffi.contract :as contract
@@ -1202,28 +1390,31 @@
         %{} 'CodeEntry (:doc |)
           :code $ quote $ defn updater (store op op-id op-time)
             match op
-              (:states cursor s)
-                decode-map-as (update-states store cursor s) (Map Tag Dynamic)
+              (:states cursor s) (update-states store cursor s)
               (:content c) (assoc store :content c)
               (:router coord)
-                assoc store :router $ {} $ :data coord
+                assoc store :router $ respo.schema/state-value $ {} (:data coord)
               (:router-after idx reply-id)
                 update store :router $ fn (router)
                   let
                       router-data $ decode-map-as router $ Map Tag Dynamic
-                      coord $ decode-map-as
-                        .unwrap-or (get router-data :data) ([])
-                        List app.schema/ItemId
-                    {} $ :data $ conj
-                      slice coord 0 $ Some $ inc idx
-                      , reply-id
-              (:hydrate-storage d)
-                decode-map-as d $ Map Tag Dynamic
-              (:highlight d) (assoc store :highlighted d)
+                      coord $ match (get router-data :data)
+                        (:some v)
+                          decode-map-as v $ List app.schema/ItemId
+                        (:none) ([])
+                    respo.schema/state-value $ {} $ :data
+                      conj
+                        slice coord 0 $ Some $ inc idx
+                        , reply-id
+              (:hydrate-storage d) d
+              (:highlight d)
+                assoc store :highlighted $ respo.schema/state-value d
               _ store
           :examples $ []
-          :schema $ quote $ Fn (Map Tag Dynamic) app.schema/Op String Number
-            -> $ Map Tag Dynamic
+          :schema $ quote $ Fn (Map Tag respo.schema/StateValue) app.schema/Op String Number
+            -> $ Map Tag respo.schema/StateValue
+            :features :js-ffi
+            :open :decode
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.updater
           :require $ respo.cursor :refer $ update-states
