@@ -929,6 +929,11 @@
           :require $ js-ffi.browser :as browser
     'app.data-gather $ %{} 'FileEntry
       :defs $ {}
+        '*on-resource-change $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defref *on-resource-change None
+          :examples $ []
+          :schema $ quote $ Ref
+            Option $ Fn (-> Unit) (:features :io :js-ffi :state)
         '*resource $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *resource
             app.schema/Resource :top10 ([]) :topics ({}) :replies $ {}
@@ -991,36 +996,29 @@
           :examples $ []
           :schema $ quote $ Fn app.schema/ItemId (-> String)
         'load-reply! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn load-reply! (reply-id on-change!) (hint-fn Async)
+          :code $ quote $ defn load-reply! (reply-id) (hint-fn Async)
             let
                 reply $ calcit.js/js-await $ data-get! (item-url reply-id)
                 reply-ids $ app.schema/read-kids reply
-                tasks $ map reply-ids $ fn (child-id) (load-reply-item! child-id on-change!)
+                tasks $ map reply-ids $ fn (child-id) (load-reply-item! child-id)
               calcit.js/js-await $ .!all
                 js-cast (js-ffi.contract/expect-function |Promise js/Promise) (quote PromiseStaticHost)
                 calcit.js/to-js-data tasks
             , &unit
           :examples $ []
-          :schema $ quote $ Fn app.schema/ItemId
-            Fn (-> Unit) (:features :io :js-ffi :state)
-            -> Unit
-            :features :io :js-ffi :state
-            :async
+          :schema $ quote $ Fn app.schema/ItemId (-> Unit) (:features :io :js-ffi :state) (:async)
         'load-reply-item! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn load-reply-item! (child-id on-change!)
+          :code $ quote $ defn load-reply-item! (child-id)
             start-fetch-item! (item-url child-id)
               fn (child-reply)
                 hint-fn $ Fn respo.schema/StateValue (-> Unit) (:features :io :js-ffi :state)
                 swap! *resource assoc-resource-in (app.schema/ResourceBucket :replies) child-id child-reply
-                on-change!
+                notify-resource-change!
                 , &unit
           :examples $ []
-          :schema $ quote $ Fn app.schema/ItemId
-            Fn (-> Unit) (:features :io :js-ffi :state)
-            -> js-ffi.shared/PromiseHost
-            :features :io :js-ffi :state
+          :schema $ quote $ Fn app.schema/ItemId (-> js-ffi.shared/PromiseHost) (:features :io :js-ffi :state)
         'load-top-item! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn load-top-item! (generation top-ids rank on-change!)
+          :code $ quote $ defn load-top-item! (generation top-ids rank)
             let
                 topic-id $ .unwrap $ nth top-ids rank
               start-fetch-item! (item-url topic-id)
@@ -1029,20 +1027,17 @@
                   when (= generation @*top-generation)
                     swap! *resource append-topic $ app.schema/RankedTopic :rank rank :value topic
                     swap! *resource assoc-resource-in (app.schema/ResourceBucket :topics) topic-id topic
-                    on-change!
+                    notify-resource-change!
                   , &unit
           :examples $ []
-          :schema $ quote $ Fn Number (List app.schema/ItemId) Number
-            Fn (-> Unit) (:features :io :js-ffi :state)
-            -> js-ffi.shared/PromiseHost
-            :features :io :js-ffi :state
+          :schema $ quote $ Fn Number (List app.schema/ItemId) Number (-> js-ffi.shared/PromiseHost) (:features :io :js-ffi :state)
         'load-top10! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn load-top10! (on-change!) (hint-fn Async) (swap! *top-generation inc)
+          :code $ quote $ defn load-top10! () (hint-fn Async) (swap! *top-generation inc)
             let
                 generation @*top-generation
               swap! *resource $ fn (resource)
                 struct-with resource $ :top10 $ []
-              on-change!
+              notify-resource-change!
               let
                   raw $ calcit.js/js-await $ data-get! |https://hacker-news.firebaseio.com/v0/topstories.json?print=pretty
                 when (= generation @*top-generation)
@@ -1051,48 +1046,54 @@
                       top-ids $ take data 30
                       tasks $ map
                         range $ .len top-ids
-                        fn (rank) (load-top-item! generation top-ids rank on-change!)
+                        fn (rank) (load-top-item! generation top-ids rank)
                     calcit.js/js-await $ .!all
                       js-cast (js-ffi.contract/expect-function |Promise js/Promise) (quote PromiseStaticHost)
                       calcit.js/to-js-data tasks
               , &unit
           :examples $ []
-          :schema $ quote $ Fn
-            Fn (-> Unit) (:features :io :js-ffi :state)
-            -> Unit
-            :features :io :js-ffi :state
-            :async
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state) (:async)
         'load-topic! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn load-topic! (topic-id on-change!) (hint-fn Async)
+          :code $ quote $ defn load-topic! (topic-id) (hint-fn Async)
             let
                 topic $ calcit.js/js-await $ data-get! (item-url topic-id)
                 reply-ids $ app.schema/read-kids topic
-                tasks $ map reply-ids $ fn (child-id) (load-reply-item! child-id on-change!)
+                tasks $ map reply-ids $ fn (child-id) (load-reply-item! child-id)
               swap! *resource assoc-resource-in (app.schema/ResourceBucket :topics) topic-id topic
-              on-change!
+              notify-resource-change!
               calcit.js/js-await $ .!all
                 js-cast (js-ffi.contract/expect-function |Promise js/Promise) (quote PromiseStaticHost)
                 calcit.js/to-js-data tasks
             , &unit
           :examples $ []
-          :schema $ quote $ Fn app.schema/ItemId
-            Fn (-> Unit) (:features :io :js-ffi :state)
-            -> Unit
-            :features :io :js-ffi :state
-            :async
+          :schema $ quote $ Fn app.schema/ItemId (-> Unit) (:features :io :js-ffi :state) (:async)
+        'notify-resource-change! $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn notify-resource-change! ()
+            match @*on-resource-change
+              (:some listener!) (listener!)
+              (:none) &unit
+            , &unit
+          :examples $ []
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'on-operation $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn on-operation (op on-change!)
+          :code $ quote $ defn on-operation (op)
             match op
-              (:top10) (load-top10! on-change!)
-              (:load-topic id) (load-topic! id on-change!)
-              (:load-reply id) (load-reply! id on-change!)
+              (:top10) (load-top10!)
+              (:load-topic id) (load-topic! id)
+              (:load-reply id) (load-reply! id)
               _ $ eprintln "|Unknown op" op
             , &unit
           :examples $ []
-          :schema $ quote $ Fn app.schema/Op
+          :schema $ quote $ Fn app.schema/Op (-> Unit) (:features :io :js-ffi :state)
+        'set-resource-listener! $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn set-resource-listener! (listener!)
+            reset! *on-resource-change $ Some listener!
+            , &unit
+          :examples $ []
+          :schema $ quote $ Fn
             Fn (-> Unit) (:features :io :js-ffi :state)
             -> Unit
-            :features :io :js-ffi :state
+            :features :state
         'start-fetch-item! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn start-fetch-item! (url on-data!)
             js-cast
@@ -1206,9 +1207,9 @@
           :code $ quote $ defn dispatch-op! (op)
             when config/dev? $ println |Dispatch: op
             match op
-              (:top10) (on-operation op render-app!)
-              (:load-topic _) (on-operation op render-app!)
-              (:load-reply _) (on-operation op render-app!)
+              (:top10) (on-operation op)
+              (:load-topic _) (on-operation op)
+              (:load-reply _) (on-operation op)
               _ $ do
                 reset! *reel $ typed/record-op updater @*reel op (generate-id!) (js-ffi.shared/now-ms)
                 render-app!
@@ -1224,6 +1225,7 @@
           :code $ quote $ defn main! ()
             if config/dev? $ calcit.js/load-console-formatter!
             println "|Running mode:" $ if config/dev? |dev |release
+            app.data-gather/set-resource-listener! render-app!
             render-app!
             listen-devtools! |k on-control!
             dispatch-op! $ schema/Op :top10
@@ -1249,7 +1251,7 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (clear-cache!)
+              do (clear-cache!) (app.data-gather/set-resource-listener! render-app!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
                 render-app!
                 (js-cast hud! (Fn String String (-> Unit) (:features :io :js-ffi)))
