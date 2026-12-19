@@ -45,7 +45,7 @@
                             get (:replies resource) parent-id
                             , None
                           fn (d!)
-                            hint-fn $ Fn
+                            fn-type $ Fn
                               Fn app.schema/Op (-> Unit) (:features :io :state)
                               -> Unit
                               :features :io :state
@@ -166,7 +166,7 @@
                     span $ {} (:inner-text |Full) (:class-name css/link)
                       :style $ {} $ :height |16px
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn app.schema/Op $ -> Unit
                           -> Unit
                           :features :js-ffi
@@ -220,7 +220,7 @@
                                   {} (:font-size 18) (:cursor :pointer) (:line-height 1)
                                     :color $ hsl 200 80 70
                                   fn (e d!)
-                                    hint-fn $ Fn respo.schema/RespoEvent
+                                    fn-type $ Fn respo.schema/RespoEvent
                                       Fn app.schema/Op (-> Unit) (:features :io :state)
                                       -> Unit
                                       :features :io :state
@@ -268,7 +268,7 @@
                           div
                             {} (:class-name css-open-replies)
                               :on-click $ fn (e d!)
-                                hint-fn $ Fn respo.schema/RespoEvent
+                                fn-type $ Fn respo.schema/RespoEvent
                                   Fn app.schema/Op $ -> Unit
                                   -> Unit
                                 let
@@ -303,7 +303,7 @@
                         :cursor :pointer
                         :line-height 1
                       fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn app.schema/Op (-> Unit) (:features :io :state)
                           -> Unit
                           :features :io :state
@@ -404,8 +404,9 @@
             let
                 topics $ :top10 resource
                 no-list? $ empty? topics
-                load-plugin $ use-prompt (>> states :load)
+                load-plugin $ use-prompt-with (>> states :load)
                   {} (:text "|Topic id:") (:placeholder "|use number id from hacker news url")
+                  fn (cursor next-state) (app.schema/Op :states cursor next-state)
               div
                 {} (:class-name css/column)
                   :style $ {}
@@ -420,7 +421,7 @@
                       :justify-content :flex-end
                   a $ {} (:inner-text |List) (:class-name css/link)
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn app.schema/Op $ -> Unit
                         -> Unit
                       d! $ app.schema/Op :top10
@@ -451,7 +452,7 @@
                             {} $ :background-color :white
                             {}
                           fn (e d!)
-                            hint-fn $ Fn respo.schema/RespoEvent
+                            fn-type $ Fn respo.schema/RespoEvent
                               Fn app.schema/Op (-> Unit) (:features :io :state)
                               -> Unit
                               :features :io :state
@@ -465,11 +466,11 @@
                   a $ {} (:inner-text |Load)
                     :class-name $ str-spaced css/link css/font-fancy! style-load
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn app.schema/Op $ -> Unit
                         -> Unit
                       .show load-plugin d! $ fn (text)
-                        hint-fn $ Fn String $ -> Unit
+                        fn-type $ Fn String $ -> Unit
                         d! $ app.schema/Op :load-topic text
                         d! $ app.schema/Op :router $ [] text
                       , &unit
@@ -894,7 +895,6 @@
             respo-md.comp.md :refer $ comp-md
             app.config :refer $ dev?
             respo.comp.inspect :refer $ comp-inspect
-            respo-alerts.core :refer $ use-prompt
             feather.core :refer $ comp-icon
             respo.css :refer $ defstyle
             respo-ui.css :as css
@@ -903,6 +903,7 @@
             js-ffi.shared :refer $ UrlHost DateHost date-snapshot date-now-snapshot
             js-ffi.browser :refer $ DomElementHost element-query-selector element-set-attribute! element-set-style! element-style element-host element-scroll-height speech-synthesis-cancel! speech-synthesis-speak!
             |../entry/play-audio.js :refer $ synthesizeAzureSpeech
+            respo-alerts.core :refer $ use-prompt-with
     'app.config $ %{} 'FileEntry
       :defs $ {}
         'dev? $ %{} 'CodeEntry (:doc |)
@@ -954,7 +955,6 @@
             struct-with resource $ :top10 $ sort
               conj (:top10 resource) topic
               fn (a b)
-                hint-fn $ Fn app.schema/RankedTopic app.schema/RankedTopic $ -> Number
                 - (:rank a) (:rank b)
           :examples $ []
           :schema $ quote $ Fn app.schema/Resource app.schema/RankedTopic (-> app.schema/Resource)
@@ -969,7 +969,7 @@
           :schema $ quote $ Fn app.schema/Resource app.schema/ResourceBucket app.schema/ItemId respo.schema/StateValue (-> app.schema/Resource)
         'data-get! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn data-get! (url)
-            hint-fn $ Fn String (-> respo.schema/StateValue) (:async)
+            fn-type $ Fn String (-> respo.schema/StateValue) (:async)
             match
               calcit.js/js-await $ fetch-response url
               (:ok response)
@@ -996,7 +996,7 @@
           :examples $ []
           :schema $ quote $ Fn app.schema/ItemId (-> String)
         'load-reply! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn load-reply! (reply-id) (hint-fn Async)
+          :code $ quote $ defn load-reply! (reply-id) (fn-type Async)
             let
                 reply $ calcit.js/js-await $ data-get! (item-url reply-id)
                 reply-ids $ app.schema/read-kids reply
@@ -1011,7 +1011,7 @@
           :code $ quote $ defn load-reply-item! (child-id)
             start-fetch-item! (item-url child-id)
               fn (child-reply)
-                hint-fn $ Fn respo.schema/StateValue (-> Unit) (:features :io :js-ffi :state)
+                fn-type $ Fn respo.schema/StateValue (-> Unit) (:features :io :js-ffi :state)
                 swap! *resource assoc-resource-in (app.schema/ResourceBucket :replies) child-id child-reply
                 notify-resource-change!
                 , &unit
@@ -1023,7 +1023,7 @@
                 topic-id $ .unwrap $ nth top-ids rank
               start-fetch-item! (item-url topic-id)
                 fn (topic)
-                  hint-fn $ Fn respo.schema/StateValue (-> Unit) (:features :io :js-ffi :state)
+                  fn-type $ Fn respo.schema/StateValue (-> Unit) (:features :io :js-ffi :state)
                   when (= generation @*top-generation)
                     swap! *resource append-topic $ app.schema/RankedTopic :rank rank :value topic
                     swap! *resource assoc-resource-in (app.schema/ResourceBucket :topics) topic-id topic
@@ -1032,7 +1032,7 @@
           :examples $ []
           :schema $ quote $ Fn Number (List app.schema/ItemId) Number (-> js-ffi.shared/PromiseHost) (:features :io :js-ffi :state)
         'load-top10! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn load-top10! () (hint-fn Async) (swap! *top-generation inc)
+          :code $ quote $ defn load-top10! () (fn-type Async) (swap! *top-generation inc)
             let
                 generation @*top-generation
               swap! *resource $ fn (resource)
@@ -1054,7 +1054,7 @@
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state) (:async)
         'load-topic! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn load-topic! (topic-id) (hint-fn Async)
+          :code $ quote $ defn load-topic! (topic-id) (fn-type Async)
             let
                 topic $ calcit.js/js-await $ data-get! (item-url topic-id)
                 reply-ids $ app.schema/read-kids topic
@@ -1098,7 +1098,7 @@
           :code $ quote $ defn start-fetch-item! (url on-data!)
             js-cast
               calcit.js/new js/Promise $ fn (resolve! reject!)
-                hint-fn $ Fn
+                fn-type $ Fn
                   Fn Unit $ -> Unit
                   Fn String $ -> Unit
                   -> Unit
@@ -1110,7 +1110,7 @@
                       js-ffi.contract/expect-object |fetch.promise $ fetch-fn url
                       quote js-ffi.shared/PromiseHost
                     p2 $ p .then! $ fn (raw-resp)
-                      hint-fn $ Fn (JsNullish JsObject) (-> Unit) (:features :io :state)
+                      fn-type $ Fn (JsNullish JsObject) (-> Unit) (:features :io :state)
                       let
                           resp $ js-ffi.shared/response-host raw-resp
                         if (resp :ok?)
@@ -1119,7 +1119,7 @@
                                 js-ffi.contract/expect-object |response.text $ resp .text
                                 quote js-ffi.shared/PromiseHost
                               tp2 $ tp .then! $ fn (raw-text)
-                                hint-fn $ Fn (JsNullish JsObject) (-> Unit) (:features :io :state)
+                                fn-type $ Fn (JsNullish JsObject) (-> Unit) (:features :io :state)
                                 let
                                     text $ js-ffi.contract/expect-string |fetch.text raw-text
                                   match (json:parse text)
@@ -1130,14 +1130,14 @@
                                     (:err msg) (reject! msg)
                                 , &unit
                             tp2 .catch! $ fn (err)
-                              hint-fn $ Fn (JsNullish JsObject) (-> Unit) (:features :io :state)
+                              fn-type $ Fn (JsNullish JsObject) (-> Unit) (:features :io :state)
                               reject! "|Unable to read response body"
                               , &unit
                             , &unit
                           reject! $ str "|HTTP status " $ resp :status
                       , &unit
                   p2 .catch! $ fn (err)
-                    hint-fn $ Fn (JsNullish JsObject) (-> Unit) (:features :io :state)
+                    fn-type $ Fn (JsNullish JsObject) (-> Unit) (:features :io :state)
                     reject! "|Network request failed"
                     , &unit
                   , &unit
