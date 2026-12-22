@@ -3,14 +3,13 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |app
   :entries $ {} $ :default
-    {} (:description |) (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
-      :feature-policy $ {}
+    {} (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
       :modules $ [] |respo.calcit/ |respo-ui.calcit/ |respo-markdown.calcit/ |reel.calcit/ |alerts.calcit/ |respo-feather.calcit/ |js-ffi/
       :type-slots $ {} $ :dispatch-op 'app.schema/Op
   :files $ {}
     'app.comp.container $ %{} 'FileEntry
       :defs $ {}
-        'comp-comment-list $ %{} 'CodeEntry (:doc |)
+        'comp-comment-list $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-comment-list (coord resource highlighted)
             let
                 highlighted-id $ first highlighted
@@ -75,9 +74,8 @@
                                       , highlighted-index None
                                   (:none) None
                                 , idx
-          :examples $ []
           :schema $ quote $ Fn (List app.schema/ItemId) app.schema/Resource (List app.schema/ItemId) (-> respo.schema/Component) (:features :io :state) (:open :decode)
-        'comp-container $ %{} 'CodeEntry (:doc |)
+        'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (reel resource on-control!)
             let
                 store $ :store reel
@@ -134,7 +132,6 @@
                 if dev?
                   Some $ comp-typed-reel (>> states :reel) reel ({}) on-control!
                   , None
-          :examples $ []
           :schema $ quote $ Fn
             reel.typed/State app.schema/Op $ Map Tag respo.schema/StateValue
             , app.schema/Resource
@@ -142,7 +139,7 @@
               -> respo.schema/Component
               :features :io :state
               :open :decode
-        'comp-frame $ %{} 'CodeEntry (:doc |)
+        'comp-frame $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-frame (topic)
             if
               match topic
@@ -177,9 +174,8 @@
                     :id |frame
                     :innerHTML "|Not loaded."
               [] $ span $ {}
-          :examples $ []
           :schema $ quote $ Fn respo.schema/StateValue (-> respo.schema/Component) (:features :io :state) (:open :decode)
-        'comp-reply $ %{} 'CodeEntry (:doc |)
+        'comp-reply $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-reply (reply selected? highlighted-idx idx)
             []
               effect-height! $ match reply
@@ -277,9 +273,8 @@
                                   d! $ app.schema/Op :load-reply reply-id
                             <> (str size "| replies") css-has-comment
                           <> "|No replies" css-no-comment
-          :examples $ []
           :schema $ quote $ Fn respo.schema/StateValue Bool (Option Number) Number (-> respo.schema/Component) (:features :io :state) (:open :decode)
-        'comp-reply-parent $ %{} 'CodeEntry (:doc |)
+        'comp-reply-parent $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-reply-parent (reply on-close)
             if
               match reply
@@ -323,7 +318,6 @@
                       comp-time $ decode-map-as (read-field reply :time) 'Number
                       space-x 8
                       <> $ str "|Comments: " $ .len (app.schema/read-kids reply)
-          :examples $ []
           :schema $ quote $ Fn respo.schema/StateValue
             Fn
               Fn app.schema/Op (-> Unit) (:features :io :state)
@@ -332,7 +326,7 @@
             -> respo.schema/Component
             :features :io :state
             :open :decode
-        'comp-time $ %{} 'CodeEntry (:doc |)
+        'comp-time $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-time (time)
             let
                 snapshot $ date-snapshot $ js-ffi.shared/date-from-ms (* 1000 time)
@@ -342,9 +336,8 @@
                 = (&str:slice current-iso 0 4) (&str:slice iso 0 4)
                 <> $ &str:replace (&str:slice iso 5 16) |T |
                 <> $ &str:replace (&str:slice iso 0 16) |T |
-          :examples $ []
           :schema $ quote $ Fn Number (-> respo.schema/Component) (:features :js-ffi)
-        'comp-topic $ %{} 'CodeEntry (:doc |)
+        'comp-topic $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-topic (topic style on-click)
             if
               match topic
@@ -390,7 +383,6 @@
                         (:none) |
                       :target |_blank
                       :style $ {} (:text-overflow :ellipsis) (:overflow :hidden)
-          :examples $ []
           :schema $ quote $ Fn respo.schema/StateValue (Map Tag respo.schema/CssValue)
             Fn respo.schema/RespoEvent
               Fn app.schema/Op (-> Unit) (:features :io :state)
@@ -399,7 +391,7 @@
             -> respo.schema/Component
             :features :js-ffi
             :open :decode
-        'comp-topic-list $ %{} 'CodeEntry (:doc |)
+        'comp-topic-list $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-topic-list (states resource focus-id)
             let
                 topics $ :top10 resource
@@ -475,9 +467,8 @@
                         d! $ app.schema/Op :router $ [] text
                       , &unit
                 .render load-plugin
-          :examples $ []
           :schema $ quote $ Fn respo.schema/States app.schema/Resource (Option app.schema/ItemId) (-> respo.schema/Component) (:features :io :state) (:open :decode)
-        'comp-topic-parent $ %{} 'CodeEntry (:doc |)
+        'comp-topic-parent $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-topic-parent (topic)
             if
               match topic
@@ -533,9 +524,8 @@
                         (:none) |
                       :target |_blank
                       :style $ {} (:text-overflow :ellipsis) (:overflow :hidden)
-          :examples $ []
           :schema $ quote $ Fn respo.schema/StateValue (-> respo.schema/Component) (:features :js-ffi) (:open :decode)
-        'css-comment-list $ %{} 'CodeEntry (:doc |)
+        'css-comment-list $ %{} 'CodeEntry
           :code $ quote $ defstyle css-comment-list
             {}
               |$0 $ {} (:width 468) (:max-width |100vw) (:height |100%) (:overflow-y :auto) (:margin-right 0) (:padding "|0 8px") (:box-sizing :border-box) (:scrollbar-width :thin)
@@ -546,9 +536,8 @@
                 :background-color $ hsl 0 0 78
                 :border-radius |999px
               |&::-webkit-scrollbar-thumb:hover $ {} $ :background-color (hsl 0 0 62)
-          :examples $ []
           :schema $ quote String
-        'css-external-link $ %{} 'CodeEntry (:doc |)
+        'css-external-link $ %{} 'CodeEntry
           :code $ quote $ defstyle css-external-link
             {}
               |$0 $ {} (:font-family ui/font-fancy) (:font-size 11) (:line-height |18px)
@@ -557,20 +546,17 @@
               |$0:hover $ {}
                 :color $ hsl 0 0 46
                 :text-decoration :underline
-          :examples $ []
           :schema $ quote String
-        'css-has-comment $ %{} 'CodeEntry (:doc |)
+        'css-has-comment $ %{} 'CodeEntry
           :code $ quote $ defstyle css-has-comment
             {} $ |$0 $ {} (:font-family ui/font-fancy) (:font-size 11) (:line-height |18px)
-          :examples $ []
           :schema $ quote String
-        'css-no-comment $ %{} 'CodeEntry (:doc |)
+        'css-no-comment $ %{} 'CodeEntry
           :code $ quote $ defstyle css-no-comment
             {} $ |$0 $ {} (:font-family ui/font-fancy) (:font-size 11) (:line-height |18px)
               :color $ hsl 0 0 80
-          :examples $ []
           :schema $ quote String
-        'css-open-replies $ %{} 'CodeEntry (:doc |)
+        'css-open-replies $ %{} 'CodeEntry
           :code $ quote $ defstyle css-open-replies
             {}
               |$0 $ {} (:display :inline-block)
@@ -587,23 +573,20 @@
                 :box-shadow $ str "|0 1px 2px " $ hsl 0 0 0 (Some 0.06)
                 :background-color $ hsl 190 28 72
               |$0:active $ {} $ :transform "|scale(1.02)"
-          :examples $ []
           :schema $ quote String
-        'css-p-content $ %{} 'CodeEntry (:doc |)
+        'css-p-content $ %{} 'CodeEntry
           :code $ quote $ defstyle css-p-content
             {} $ |$0 $ {} (:line-height 1) (:position :absolute) (:bottom 6) (:right -6)
-          :examples $ []
           :schema $ quote String
-        'css-replay-content $ %{} 'CodeEntry (:doc |)
+        'css-replay-content $ %{} 'CodeEntry
           :code $ quote $ defstyle css-replay-content
             {} $ |$0 $ {}
               :color $ hsl 0 0 52
               :font-size 12
               :font-weight 500
               :font-family ui/font-normal
-          :examples $ []
           :schema $ quote String
-        'css-reply $ %{} 'CodeEntry (:doc |)
+        'css-reply $ %{} 'CodeEntry
           :code $ quote $ defstyle css-reply
             {}
               |$0 $ {} (:padding "|10px 18px") (:border-style :solid) (:border-width |1px) (:transition-duration |120ms)
@@ -620,23 +603,20 @@
               |$0:hover $ {}
                 :background-color $ hsl 0 0 99
                 :box-shadow $ str "|0 1px 2px " $ hsl 0 0 0 (Some 0.06)
-          :examples $ []
           :schema $ quote String
-        'css-reply-footer $ %{} 'CodeEntry (:doc |)
+        'css-reply-footer $ %{} 'CodeEntry
           :code $ quote $ defstyle css-reply-footer
             {} $ |$0 $ {} (:display :flex) (:align-items :center) (:justify-content :space-between) (:gap 8) (:margin-top 8) (:flex-wrap :wrap)
-          :examples $ []
           :schema $ quote String
-        'css-reply-footer-meta $ %{} 'CodeEntry (:doc |)
+        'css-reply-footer-meta $ %{} 'CodeEntry
           :code $ quote $ defstyle css-reply-footer-meta
             {} $ |$0 $ {} (:font-size 12)
               :color $ hsl 0 0 58
               :line-height |18px
               :flex-wrap :wrap
               :row-gap 2
-          :examples $ []
           :schema $ quote String
-        'css-reply-parent $ %{} 'CodeEntry (:doc |)
+        'css-reply-parent $ %{} 'CodeEntry
           :code $ quote $ defstyle css-reply-parent
             {} $ |$0 $ {} (:padding "|8px 16px")
               :border-bottom $ str "|1px solid " $ hsl 0 0 80
@@ -644,43 +624,37 @@
               :overflow :hidden
               :text-overflow :ellipsis
               :background-color $ hsl 0 0 100
-          :examples $ []
           :schema $ quote String
-        'css-reply-parent-content $ %{} 'CodeEntry (:doc |)
+        'css-reply-parent-content $ %{} 'CodeEntry
           :code $ quote $ defstyle css-reply-parent-content
             {} $ |$0 $ {} (:line-height |22px) (:white-space :nowrap) (:max-height 22) (:overflow :hidden) (:text-overflow :ellipsis) (:font-size 16)
-          :examples $ []
           :schema $ quote String
-        'css-topic $ %{} 'CodeEntry (:doc |)
+        'css-topic $ %{} 'CodeEntry
           :code $ quote $ defstyle css-topic
             {} $ |$0 $ {} (:padding "|12px 16px") (:cursor :pointer)
               :border-bottom $ str "|1px solid " $ hsl 0 0 93
-          :examples $ []
           :schema $ quote String
-        'css-topic-desc $ %{} 'CodeEntry (:doc |)
+        'css-topic-desc $ %{} 'CodeEntry
           :code $ quote $ defstyle css-topic-desc
             {} $ |$0 $ {}
               :color $ hsl 0 0 50
               :font-family ui/font-fancy
               :font-size 12
               :line-height |16px
-          :examples $ []
           :schema $ quote String
-        'css-topic-labels $ %{} 'CodeEntry (:doc |)
+        'css-topic-labels $ %{} 'CodeEntry
           :code $ quote $ defstyle css-topic-labels
             {} $ |$0 $ {} (:font-size 13) (:font-family ui/font-fancy)
               :color $ hsl 0 0 60
-          :examples $ []
           :schema $ quote String
-        'css-topic-parent $ %{} 'CodeEntry (:doc |)
+        'css-topic-parent $ %{} 'CodeEntry
           :code $ quote $ defstyle css-topic-parent
             {} $ |$0 $ {} (:padding "|8px 16px") (:cursor :pointer)
               :border-bottom $ str "|1px solid " $ hsl 0 0 80
               :cursor :default
               :background-color $ hsl 0 0 100
-          :examples $ []
           :schema $ quote String
-        'css-topic-parent-title $ %{} 'CodeEntry (:doc |)
+        'css-topic-parent-title $ %{} 'CodeEntry
           :code $ quote $ defstyle css-topic-parent-title
             {} $ |$0 $ {} (:display :inline-block) (:padding "|0 6px")
               :background-color $ hsl 60 80 42
@@ -689,9 +663,8 @@
               :line-height |20px
               :border-radius |16px
               :font-family ui/font-fancy
-          :examples $ []
           :schema $ quote String
-        'css-topic-score $ %{} 'CodeEntry (:doc |)
+        'css-topic-score $ %{} 'CodeEntry
           :code $ quote $ defstyle css-topic-score
             {} $ |$0 $ {} (:display :inline-block) (:padding "|0 6px")
               :background-color $ hsl 60 80 42
@@ -700,22 +673,19 @@
               :line-height |20px
               :border-radius |16px
               :font-family ui/font-fancy
-          :examples $ []
           :schema $ quote String
-        'css-topic-selected $ %{} 'CodeEntry (:doc |)
+        'css-topic-selected $ %{} 'CodeEntry
           :code $ quote $ defstyle css-topic-selected
             {} $ |$0 $ {}
               :border-color $ hsl 0 0 74
               :background-color $ hsl 0 0 99
               :box-shadow $ str "|0 1px 2px " $ hsl 0 0 0 (Some 0.07)
-          :examples $ []
           :schema $ quote String
-        'css-topic-title $ %{} 'CodeEntry (:doc |)
+        'css-topic-title $ %{} 'CodeEntry
           :code $ quote $ defstyle css-topic-title
             {} $ |$0 $ {} (:font-size 14) (:text-overflow :ellipsis) (:overflow :hidden)
-          :examples $ []
           :schema $ quote String
-        'effect-height! $ %{} 'CodeEntry (:doc |)
+        'effect-height! $ %{} 'CodeEntry
           :code $ quote $ defeffect effect-height! (open?) (action el at?)
             if
               or (= action :mount) (= action :update)
@@ -723,9 +693,8 @@
                   host-el $ element-host el
                   height $ element-scroll-height host-el
                 element-set-style! host-el |maxHeight $ str (+ 16 height) |px
-          :examples $ []
           :schema $ quote $ Fn Bool (-> respo.schema/Effect) (:features :js-ffi)
-        'effect-load $ %{} 'CodeEntry (:doc |)
+        'effect-load $ %{} 'CodeEntry
           :code $ quote $ defeffect effect-load (url) (action el at-place?)
             let
                 root $ element-host el
@@ -743,9 +712,8 @@
                         calcit.js/timeout-call 30 $ fn () $ element-set-attribute! frame |src (decode-map-as address 'String)
                     (:none)
                       element-set-attribute! frame |src $ str |data:, $ js/encodeURIComponent "|no url to display."
-          :examples $ []
           :schema $ quote $ Fn (Option String) (-> respo.schema/Effect) (:features :js-ffi)
-        'get-azure-key $ %{} 'CodeEntry (:doc |)
+        'get-azure-key $ %{} 'CodeEntry
           :code $ quote $ defn get-azure-key ()
             match (get-env |azure-key)
               (:some key) key
@@ -753,29 +721,25 @@
                 match (js-ffi.browser/storage-get |azure-key)
                   (:some key) key
                   (:none) (raise |Missing-Azure-speech-key)
-          :examples $ []
           :schema $ quote $ Fn (-> String) (:features :io :js-ffi)
-        'get-url-host $ %{} 'CodeEntry (:doc |)
+        'get-url-host $ %{} 'CodeEntry
           :code $ quote $ defn get-url-host (url)
             let
                 host-url $ js-cast (calcit.js/new js/URL url) js-ffi.shared/UrlHost
               .-host host-url
-          :examples $ []
           :schema $ quote $ Fn String (-> String) (:features :js-ffi)
-        'html->readable $ %{} 'CodeEntry (:doc |)
+        'html->readable $ %{} 'CodeEntry
           :code $ quote $ defn html->readable (html)
             -> html (&str:replace |<p> "| ") (&str:replace |</p> "| ") (&str:replace |<li> "| ") (&str:replace |</li> "| ") (&str:replace |<br> "| ") (&str:replace |<br/> "| ")
-          :examples $ []
           :schema $ quote $ Fn String (-> String)
-        'read-text! $ %{} 'CodeEntry (:doc |)
+        'read-text! $ %{} 'CodeEntry
           :code $ quote $ defn read-text! (text)
             println $ str text
             speech-synthesis-cancel!
             speech-synthesis-speak! text
             , &unit
-          :examples $ []
           :schema $ quote $ Fn String (-> Unit) (:features :io :js-ffi)
-        'reply-hidden? $ %{} 'CodeEntry (:doc |)
+        'reply-hidden? $ %{} 'CodeEntry
           :code $ quote $ defn reply-hidden? (reply)
             let
                 content $ match (app.schema/read-field-opt reply :text)
@@ -807,41 +771,36 @@
                       _ false
                   (:none) false
               or dead? deleted? (= content |[dead]) (= content |[flagged])
-          :examples $ []
           :schema $ quote $ Fn respo.schema/StateValue (-> Bool)
-        'speech-via-api! $ %{} 'CodeEntry (:doc |)
+        'speech-via-api! $ %{} 'CodeEntry
           :code $ quote $ defn speech-via-api! (text on-play on-next)
             (js-cast synthesizeAzureSpeech (Fn String String (Fn (-> Unit)) (Fn (-> Unit)) (-> Unit) (:features :io :js-ffi)))
               , text (get-azure-key) on-play on-next
             , &unit
-          :examples $ []
           :schema $ quote $ Fn String
             Fn $ -> Unit
             Fn $ -> Unit
             -> Unit
             :features :io :js-ffi
-        'style-address $ %{} 'CodeEntry (:doc |)
+        'style-address $ %{} 'CodeEntry
           :code $ quote $ defstyle style-address
             {} $ |& $ {} (:padding "|0 8px") (:overflow :hidden) (:width |100%)
               :background-color $ hsl 0 0 95
               :white-space :nowrap
               :border-bottom $ str "|1px solid " $ hsl 0 0 86
-          :examples $ []
           :schema $ quote String
-        'style-iframe-container $ %{} 'CodeEntry (:doc |)
+        'style-iframe-container $ %{} 'CodeEntry
           :code $ quote $ defstyle style-iframe-container
             {} $ |& $ {} (:width "|max(600px, 44vw)")
               :background-color $ hsl 0 0 100
               :margin-right 8
               :max-width |100vw
-          :examples $ []
           :schema $ quote String
-        'style-load $ %{} 'CodeEntry (:doc |)
+        'style-load $ %{} 'CodeEntry
           :code $ quote $ defstyle style-load
             {} $ |& $ {} (:opacity 0.5) (:font-size 12)
-          :examples $ []
           :schema $ quote String
-        'style-reply-box $ %{} 'CodeEntry (:doc |)
+        'style-reply-box $ %{} 'CodeEntry
           :code $ quote $ def style-reply-box
             {} (:padding "|8px 16px") (:border-width "|1px 1px 2px 1px") (:transition-duration |120ms)
               :transition-property |max-height,height,background-color,margin-bottom,opacity
@@ -849,9 +808,8 @@
               :transition-timing-function :linear
               :overflow :auto
               :max-height 40
-          :examples $ []
           :schema $ quote $ Map Tag respo.schema/CssValue
-        'style-reply-empty $ %{} 'CodeEntry (:doc |)
+        'style-reply-empty $ %{} 'CodeEntry
           :code $ quote $ defstyle style-reply-empty
             {}
               |& $ {} (:padding "|8px 16px") (:border-width "|1px 1px 2px 1px") (:transition-duration |120ms)
@@ -863,9 +821,8 @@
                 :margin-bottom 0
                 :opacity 0.2
               |&::-webkit-scrollbar $ {} (:width |0px) (:height |0px)
-          :examples $ []
           :schema $ quote String
-        'style-reply-paragraph $ %{} 'CodeEntry (:doc |)
+        'style-reply-paragraph $ %{} 'CodeEntry
           :code $ quote $ defstyle style-reply-paragraph
             {}
               |& $ {}
@@ -882,92 +839,80 @@
                 :color $ hsl 0 0 30
                 :transition-delay |0ms
               |&:hover::before $ {} (:opacity 1) (:transition-delay |40ms)
-          :examples $ []
           :schema $ quote String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.comp.container
-          :require
-            respo-ui.core :refer $ hsl
-            respo-ui.core :as ui
-            respo.core :refer $ defcomp defeffect create-element >> <> div list-> keyed-> keyed-element keyed-component button textarea span input section a
-            respo.comp.space :refer $ space-x
-            reel.comp.reel :refer $ comp-typed-reel
-            respo-md.comp.md :refer $ comp-md
-            app.config :refer $ dev?
-            respo.comp.inspect :refer $ comp-inspect
-            feather.core :refer $ comp-icon
-            respo.css :refer $ defstyle
-            respo-ui.css :as css
-            app.config :as config
-            app.schema :refer $ read-field id->string set-js-string!
-            js-ffi.shared :refer $ UrlHost DateHost date-snapshot date-now-snapshot
-            js-ffi.browser :refer $ DomElementHost element-query-selector element-set-attribute! element-set-style! element-style element-host element-scroll-height speech-synthesis-cancel! speech-synthesis-speak!
-            |../entry/play-audio.js :refer $ synthesizeAzureSpeech
-            respo-alerts.core :refer $ use-prompt-with
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.comp.container $ :require
+          respo-ui.core :refer $ hsl
+          respo-ui.core :as ui
+          respo.core :refer $ defcomp defeffect create-element >> <> div list-> keyed-> keyed-element keyed-component button textarea span input section a
+          respo.comp.space :refer $ space-x
+          reel.comp.reel :refer $ comp-typed-reel
+          respo-md.comp.md :refer $ comp-md
+          app.config :refer $ dev?
+          respo.comp.inspect :refer $ comp-inspect
+          feather.core :refer $ comp-icon
+          respo.css :refer $ defstyle
+          respo-ui.css :as css
+          app.config :as config
+          app.schema :refer $ read-field id->string set-js-string!
+          js-ffi.shared :refer $ UrlHost DateHost date-snapshot date-now-snapshot
+          js-ffi.browser :refer $ DomElementHost element-query-selector element-set-attribute! element-set-style! element-style element-host element-scroll-height speech-synthesis-cancel! speech-synthesis-speak!
+          |../entry/play-audio.js :refer $ synthesizeAzureSpeech
+          respo-alerts.core :refer $ use-prompt-with
     'app.config $ %{} 'FileEntry
       :defs $ {}
-        'dev? $ %{} 'CodeEntry (:doc |)
+        'dev? $ %{} 'CodeEntry
           :code $ quote $ def dev?
             = |dev $ .unwrap-or (get-env |mode) |release
-          :examples $ []
           :schema $ quote Bool
-        'get-audio-target $ %{} 'CodeEntry (:doc |)
+        'get-audio-target $ %{} 'CodeEntry
           :code $ quote $ defn get-audio-target ()
             match (get-env |audio-target)
               (:some configured) (Some configured)
               (:none) (js-ffi.browser/storage-get |audio-target)
-          :examples $ []
           :schema $ quote $ Fn
             -> $ Option String
             :features :io :js-ffi
-        'site $ %{} 'CodeEntry (:doc |)
+        'site $ %{} 'CodeEntry
           :code $ quote $ def site
             {} (:dev-ui |http://localhost:8100/main-fonts.css) (:release-ui |http://cdn.tiye.me/favored-fonts/main-fonts.css) (:cdn-url |http://cdn.tiye.me/hn-reader/) (:title "|HN Reader") (:icon |http://cdn.tiye.me/logo/memkits.png) (:storage-key |hn-reader)
-          :examples $ []
           :schema $ quote $ Map Tag String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.config
-          :require $ js-ffi.browser :as browser
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.config $ :require (js-ffi.browser :as browser)
     'app.data-gather $ %{} 'FileEntry
       :defs $ {}
-        '*on-resource-change $ %{} 'CodeEntry (:doc |)
+        '*on-resource-change $ %{} 'CodeEntry
           :code $ quote $ defref *on-resource-change None
-          :examples $ []
           :schema $ quote $ Ref
             Option $ Fn (-> Unit) (:features :io :js-ffi :state)
-        '*resource $ %{} 'CodeEntry (:doc |)
+        '*resource $ %{} 'CodeEntry
           :code $ quote $ defref *resource
             app.schema/Resource :top10 ([]) :topics ({}) :replies $ {}
-          :examples $ []
           :schema $ quote $ Ref app.schema/Resource
-        '*top-generation $ %{} 'CodeEntry (:doc |)
+        '*top-generation $ %{} 'CodeEntry
           :code $ quote $ defref *top-generation 0
-          :examples $ []
           :schema $ quote $ Ref Number
-        'PromiseStaticHost $ %{} 'CodeEntry (:doc |)
+        'PromiseStaticHost $ %{} 'CodeEntry
           :code $ quote $ deftrait PromiseStaticHost
             :all $ Fn JsObject $ -> JsObject
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object)
           :schema $ quote Trait
-        'append-topic $ %{} 'CodeEntry (:doc |)
+        'append-topic $ %{} 'CodeEntry
           :code $ quote $ defn append-topic (resource topic)
             struct-with resource $ :top10 $ sort
               conj (:top10 resource) topic
               fn (a b)
                 - (:rank a) (:rank b)
-          :examples $ []
           :schema $ quote $ Fn app.schema/Resource app.schema/RankedTopic (-> app.schema/Resource)
-        'assoc-resource-in $ %{} 'CodeEntry (:doc |)
+        'assoc-resource-in $ %{} 'CodeEntry
           :code $ quote $ defn assoc-resource-in (resource bucket id value)
             match bucket
               (:topics)
                 struct-with resource $ :topics $ assoc (:topics resource) id value
               (:replies)
                 struct-with resource $ :replies $ assoc (:replies resource) id value
-          :examples $ []
           :schema $ quote $ Fn app.schema/Resource app.schema/ResourceBucket app.schema/ItemId respo.schema/StateValue (-> app.schema/Resource)
-        'data-get! $ %{} 'CodeEntry (:doc |)
+        'data-get! $ %{} 'CodeEntry
           :code $ quote $ defn data-get! (url)
             fn-type $ Fn String (-> respo.schema/StateValue) (:async)
             match
@@ -984,18 +929,16 @@
                     (:err error) (raise "|Unable to read response body")
                   raise $ str "|HTTP status " $ response :status
               (:err error) (raise "|Network request failed")
-          :examples $ []
           :schema $ quote $ Fn String (-> respo.schema/StateValue) (:features :js-ffi)
-        'item-url $ %{} 'CodeEntry (:doc |)
+        'item-url $ %{} 'CodeEntry
           :code $ quote $ defn item-url (id)
             str |https://hacker-news.firebaseio.com/v0/item/
               match id
                 (Number number) (str number)
                 (String text) text
               , |.json?print=pretty
-          :examples $ []
           :schema $ quote $ Fn app.schema/ItemId (-> String)
-        'load-reply! $ %{} 'CodeEntry (:doc |)
+        'load-reply! $ %{} 'CodeEntry
           :code $ quote $ defn load-reply! (reply-id) (fn-type Async)
             let
                 reply $ calcit.js/js-await $ data-get! (item-url reply-id)
@@ -1005,9 +948,8 @@
                 js-cast (js-ffi.contract/expect-function |Promise js/Promise) (quote PromiseStaticHost)
                 calcit.js/to-js-data tasks
             , &unit
-          :examples $ []
           :schema $ quote $ Fn app.schema/ItemId (-> Unit) (:features :io :js-ffi :state) (:async)
-        'load-reply-item! $ %{} 'CodeEntry (:doc |)
+        'load-reply-item! $ %{} 'CodeEntry
           :code $ quote $ defn load-reply-item! (child-id)
             start-fetch-item! (item-url child-id)
               fn (child-reply)
@@ -1015,9 +957,8 @@
                 swap! *resource assoc-resource-in (app.schema/ResourceBucket :replies) child-id child-reply
                 notify-resource-change!
                 , &unit
-          :examples $ []
           :schema $ quote $ Fn app.schema/ItemId (-> js-ffi.shared/PromiseHost) (:features :io :js-ffi :state)
-        'load-top-item! $ %{} 'CodeEntry (:doc |)
+        'load-top-item! $ %{} 'CodeEntry
           :code $ quote $ defn load-top-item! (generation top-ids rank)
             let
                 topic-id $ .unwrap $ nth top-ids rank
@@ -1029,9 +970,8 @@
                     swap! *resource assoc-resource-in (app.schema/ResourceBucket :topics) topic-id topic
                     notify-resource-change!
                   , &unit
-          :examples $ []
           :schema $ quote $ Fn Number (List app.schema/ItemId) Number (-> js-ffi.shared/PromiseHost) (:features :io :js-ffi :state)
-        'load-top10! $ %{} 'CodeEntry (:doc |)
+        'load-top10! $ %{} 'CodeEntry
           :code $ quote $ defn load-top10! () (fn-type Async) (swap! *top-generation inc)
             let
                 generation @*top-generation
@@ -1051,9 +991,8 @@
                       js-cast (js-ffi.contract/expect-function |Promise js/Promise) (quote PromiseStaticHost)
                       calcit.js/to-js-data tasks
               , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state) (:async)
-        'load-topic! $ %{} 'CodeEntry (:doc |)
+        'load-topic! $ %{} 'CodeEntry
           :code $ quote $ defn load-topic! (topic-id) (fn-type Async)
             let
                 topic $ calcit.js/js-await $ data-get! (item-url topic-id)
@@ -1065,17 +1004,15 @@
                 js-cast (js-ffi.contract/expect-function |Promise js/Promise) (quote PromiseStaticHost)
                 calcit.js/to-js-data tasks
             , &unit
-          :examples $ []
           :schema $ quote $ Fn app.schema/ItemId (-> Unit) (:features :io :js-ffi :state) (:async)
-        'notify-resource-change! $ %{} 'CodeEntry (:doc |)
+        'notify-resource-change! $ %{} 'CodeEntry
           :code $ quote $ defn notify-resource-change! ()
             match @*on-resource-change
               (:some listener!) (listener!)
               (:none) &unit
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'on-operation $ %{} 'CodeEntry (:doc |)
+        'on-operation $ %{} 'CodeEntry
           :code $ quote $ defn on-operation (op)
             match op
               (:top10) (load-top10!)
@@ -1083,18 +1020,16 @@
               (:load-reply id) (load-reply! id)
               _ $ eprintln "|Unknown op" op
             , &unit
-          :examples $ []
           :schema $ quote $ Fn app.schema/Op (-> Unit) (:features :io :js-ffi :state)
-        'set-resource-listener! $ %{} 'CodeEntry (:doc |)
+        'set-resource-listener! $ %{} 'CodeEntry
           :code $ quote $ defn set-resource-listener! (listener!)
             reset! *on-resource-change $ Some listener!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn
             Fn (-> Unit) (:features :io :js-ffi :state)
             -> Unit
             :features :state
-        'start-fetch-item! $ %{} 'CodeEntry (:doc |)
+        'start-fetch-item! $ %{} 'CodeEntry
           :code $ quote $ defn start-fetch-item! (url on-data!)
             js-cast
               calcit.js/new js/Promise $ fn (resolve! reject!)
@@ -1142,25 +1077,22 @@
                     , &unit
                   , &unit
               quote js-ffi.shared/PromiseHost
-          :examples $ []
           :schema $ quote $ Fn String
             Fn respo.schema/StateValue (-> Unit) (:features :io :js-ffi :state)
             -> js-ffi.shared/PromiseHost
             :features :io :js-ffi :state
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.data-gather
-          :require
-            |@calcit/std :refer $ promise-for promise-all
-            app.schema :refer $ read-field
-            js-ffi.shared :refer $ fetch-response response-text
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.data-gather $ :require
+          |@calcit/std :refer $ promise-for promise-all
+          app.schema :refer $ read-field
+          js-ffi.shared :refer $ fetch-response response-text
     'app.main $ %{} 'FileEntry
       :defs $ {}
-        '*reel $ %{} 'CodeEntry (:doc |)
+        '*reel $ %{} 'CodeEntry
           :code $ quote $ defref *reel (typed/new-reel schema/store)
-          :examples $ []
           :schema $ quote $ Ref
             typed/State schema/Op $ Map Tag respo.schema/StateValue
-        'dispatch! $ %{} 'CodeEntry (:doc |)
+        'dispatch! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch! (op)
             if (enum? op)
               match (typed/decode-control op)
@@ -1200,7 +1132,6 @@
                     _ $ eprintln "|Unknown op" op
               raise |Expected-Enum-operation
             , &unit
-          :examples $ []
           :schema $ quote $ Fn Dynamic (-> Unit) (:features :io :js-ffi :state) (:open :decode)
         'dispatch-op! $ %{} 'CodeEntry
           :doc "|Handle a named app operation. Network operations run outside Reel history."
@@ -1214,14 +1145,12 @@
                 reset! *reel $ typed/record-op updater @*reel op (generate-id!) (js-ffi.shared/now-ms)
                 render-app!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
-        'get-mount-target $ %{} 'CodeEntry (:doc |)
+        'get-mount-target $ %{} 'CodeEntry
           :code $ quote $ defn get-mount-target ()
             .unwrap $ respo.ffi.browser/query-selector |.app
-          :examples $ []
           :schema $ quote $ Fn (-> respo.dom/DomElement) (:features :js-ffi)
-        'main! $ %{} 'CodeEntry (:doc |)
+        'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             if config/dev? $ calcit.js/load-console-formatter!
             println "|Running mode:" $ if config/dev? |dev |release
@@ -1231,24 +1160,21 @@
             dispatch-op! $ schema/Op :top10
             println "|App started."
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'on-control! $ %{} 'CodeEntry (:doc |)
+        'on-control! $ %{} 'CodeEntry
           :code $ quote $ defn on-control! (control)
             reset! *reel $ typed/apply-control updater @*reel control
             render-app!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :js-ffi :state)
-        'persist-storage! $ %{} 'CodeEntry (:doc |)
+        'persist-storage! $ %{} 'CodeEntry
           :code $ quote $ defn persist-storage! (e)
             js-ffi.browser/storage-set!
               .unwrap $ get config/site :storage-key
               format-cirru-edn $ :store @*reel
             , &unit
-          :examples $ []
           :schema $ quote $ Fn Dynamic (-> Unit) (:features :js-ffi :state)
-        'reload! $ %{} 'CodeEntry (:doc |)
+        'reload! $ %{} 'CodeEntry
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
               do (clear-cache!) (app.data-gather/set-resource-listener! render-app!)
@@ -1259,39 +1185,35 @@
               (js-cast hud! (Fn String JsObject (-> Unit) (:features :io :js-ffi)))
                 , |error build-errors
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'render-app! $ %{} 'CodeEntry (:doc |)
+        'render-app! $ %{} 'CodeEntry
           :code $ quote $ defn render-app! ()
             respo.core/render-with! (get-mount-target)
               fn () $ comp-container @*reel @*resource on-control!
               , dispatch!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.main
-          :require
-            respo.core :refer $ render! clear-cache! realize-ssr!
-            app.comp.container :refer $ comp-container
-            app.updater :refer $ updater
-            app.schema :as schema
-            reel.util :refer $ listen-devtools!
-            reel.typed :as typed
-            cljs.reader :refer $ read-string
-            app.config :as config
-            app.data-gather :refer $ *resource on-operation
-            clojure.string :as string
-            |./calcit.build-errors :default build-errors
-            |bottom-tip :default hud!
-            respo.ffi.browser :as respo-browser
-            js-ffi.browser :as browser
-            js-ffi.shared :as host
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.main $ :require
+          respo.core :refer $ render! clear-cache! realize-ssr!
+          app.comp.container :refer $ comp-container
+          app.updater :refer $ updater
+          app.schema :as schema
+          reel.util :refer $ listen-devtools!
+          reel.typed :as typed
+          cljs.reader :refer $ read-string
+          app.config :as config
+          app.data-gather :refer $ *resource on-operation
+          clojure.string :as string
+          |./calcit.build-errors :default build-errors
+          |bottom-tip :default hud!
+          respo.ffi.browser :as respo-browser
+          js-ffi.browser :as browser
+          js-ffi.shared :as host
     'app.schema $ %{} 'FileEntry
       :defs $ {}
-        'ItemId $ %{} 'CodeEntry (:doc |)
+        'ItemId $ %{} 'CodeEntry
           :code $ quote $ defunion ItemId Number String
-          :examples $ []
           :schema $ quote UnionDef
         'Op $ %{} 'CodeEntry
           :doc "|Dispatch operations of the reader, bound to the :dispatch-op type slot. HN payloads stay open data."
@@ -1305,29 +1227,24 @@
             :top10
             :load-topic app.schema/ItemId
             :load-reply app.schema/ItemId
-          :examples $ []
           :schema $ quote EnumDef
-        'RankedTopic $ %{} 'CodeEntry (:doc |)
+        'RankedTopic $ %{} 'CodeEntry
           :code $ quote $ defstruct RankedTopic (:rank Number) (:value respo.schema/StateValue)
-          :examples $ []
           :schema $ quote StructDef
-        'Resource $ %{} 'CodeEntry (:doc |)
+        'Resource $ %{} 'CodeEntry
           :code $ quote $ defstruct Resource
             :top10 $ List app.schema/RankedTopic
             :topics $ Map app.schema/ItemId respo.schema/StateValue
             :replies $ Map app.schema/ItemId respo.schema/StateValue
-          :examples $ []
           :schema $ quote StructDef
-        'ResourceBucket $ %{} 'CodeEntry (:doc |)
+        'ResourceBucket $ %{} 'CodeEntry
           :code $ quote $ defenum ResourceBucket (:topics) (:replies)
-          :examples $ []
           :schema $ quote EnumDef
-        'id->string $ %{} 'CodeEntry (:doc |)
+        'id->string $ %{} 'CodeEntry
           :code $ quote $ defn id->string (data)
             js-ffi.contract/expect-string |id->string $ js/String data
-          :examples $ []
           :schema $ quote $ Fn ItemId (-> String) (:features :js-ffi)
-        'json->state-value $ %{} 'CodeEntry (:doc |)
+        'json->state-value $ %{} 'CodeEntry
           :code $ quote $ defn json->state-value (v)
             match v
               (:null) None
@@ -1342,9 +1259,8 @@
                   fn (acc k)
                     assoc acc (to-tag k)
                       json->state-value $ .unwrap $ &map:get m k
-          :examples $ []
           :schema $ quote $ Fn JsonValue (-> respo.schema/StateValue)
-        'read-field $ %{} 'CodeEntry (:doc |)
+        'read-field $ %{} 'CodeEntry
           :code $ quote $ defn read-field (data field)
             match data
               (Map m)
@@ -1352,17 +1268,15 @@
                   (:some v) v
                   (:none) None
               _ None
-          :examples $ []
           :schema $ quote $ Fn respo.schema/StateValue Tag (-> respo.schema/StateValue)
-        'read-field-opt $ %{} 'CodeEntry (:doc |)
+        'read-field-opt $ %{} 'CodeEntry
           :code $ quote $ defn read-field-opt (data field)
             match data
               (Map m) (get m field)
               _ None
-          :examples $ []
           :schema $ quote $ Fn respo.schema/StateValue Tag
             -> $ Option respo.schema/StateValue
-        'read-kids $ %{} 'CodeEntry (:doc |)
+        'read-kids $ %{} 'CodeEntry
           :code $ quote $ defn read-kids (data)
             match (read-field-opt data :kids)
               (:some v)
@@ -1371,11 +1285,10 @@
                     decode-map-as xs $ List app.schema/ItemId
                   _ $ []
               (:none) ([])
-          :examples $ []
           :schema $ quote $ Fn respo.schema/StateValue
             -> $ List ItemId
             :open :decode
-        'read-string $ %{} 'CodeEntry (:doc |)
+        'read-string $ %{} 'CodeEntry
           :code $ quote $ defn read-string (data field)
             match (read-field-opt data field)
               (:some v)
@@ -1386,27 +1299,23 @@
                   (Bool b) (str b)
                   _ |
               (:none) |
-          :examples $ []
           :schema $ quote $ Fn respo.schema/StateValue Tag (-> String)
-        'set-js-string! $ %{} 'CodeEntry (:doc |)
+        'set-js-string! $ %{} 'CodeEntry
           :code $ quote $ defn set-js-string! (target field value) (calcit.js/aset target field value) &unit
-          :examples $ []
           :schema $ quote $ Fn JsObject String String (-> Unit) (:features :js-ffi)
-        'store $ %{} 'CodeEntry (:doc |)
+        'store $ %{} 'CodeEntry
           :code $ quote $ def store
             {}
               :states $ {}
               :router $ {} (:name :home)
                 :data $ []
               :highlighted None
-          :examples $ []
           :schema $ quote $ Map Tag respo.schema/StateValue
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.schema
-          :require $ js-ffi.contract :as contract
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.schema $ :require (js-ffi.contract :as contract)
     'app.updater $ %{} 'FileEntry
       :defs $ {} $ 'updater
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:states cursor s) (update-states store cursor s)
@@ -1429,11 +1338,10 @@
               (:highlight d)
                 assoc store :highlighted $ respo.schema/state-value d
               _ store
-          :examples $ []
           :schema $ quote $ Fn (Map Tag respo.schema/StateValue) app.schema/Op String Number
             -> $ Map Tag respo.schema/StateValue
             :features :js-ffi
             :open :decode
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.updater
-          :require $ respo.cursor :refer $ update-states
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.updater $ :require
+          respo.cursor :refer $ update-states
