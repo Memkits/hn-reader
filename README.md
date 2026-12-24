@@ -6,6 +6,8 @@ HN Reader
 
 Previews http://repo.memkits.org/hn-reader/ .
 
+Browse `calcit.cirru` source online: <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Memkits/hn-reader" target="_blank" rel="noopener noreferrer">Calcit Viewer</a>.
+
 Also maybe `extension/` can be installed locally for one click redirect of HN pages.
 
 ### Config Voice
