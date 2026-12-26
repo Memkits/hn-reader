@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { invoke_method } from "@calcit/procs";
 import * as c from "../js-out/calcit.core.mjs";
 import { Op, RankedTopic, Resource, store, read_kids } from "../js-out/app.schema.mjs";
 import { updater } from "../js-out/app.updater.mjs";
